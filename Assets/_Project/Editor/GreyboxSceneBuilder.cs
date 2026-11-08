@@ -3,6 +3,7 @@ using BloodyBullet.Enemies;
 using BloodyBullet.Player;
 using BloodyBullet.UI;
 using BloodyBullet.Weapons;
+using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -27,19 +28,52 @@ namespace BloodyBullet.Editor
             var defaultCam = GameObject.Find("Main Camera");
             if (defaultCam != null) Object.DestroyImmediate(defaultCam); // the player brings its own camera
 
-            BuildLevel();
+            var level = BuildLevel();
             var player = BuildPlayer(GetOrCreateWeapon());
-            new GameObject("HUD").AddComponent<DebugBloodHUD>();
-            SetRef(Object.FindAnyObjectByType<DebugBloodHUD>(), "blood", player.GetComponent<BloodResource>());
+            var blood = player.GetComponent<BloodResource>();
 
-            for (int i = 0; i < 4; i++)
-                CreateDummy(new Vector3(-6f + i * 4f, 0f, 12f + (i % 2) * 4f));
+            var hud = new GameObject("HUD").AddComponent<DebugBloodHUD>();
+            SetRef(hud, "blood", blood);
+            SetRef(hud, "execute", player.GetComponent<ExecuteAbility>());
+            var gm = new GameObject("GameManager").AddComponent<GameManager>();
+            SetRef(gm, "playerBlood", blood);
+
+            var surface = level.gameObject.AddComponent<NavMeshSurface>();
+            surface.collectObjects = CollectObjects.Children;
+            surface.BuildNavMesh();
+            surface.navMeshData.name = "Greybox_NavMesh";
+
+            // Two dummies near the start for shooting practice, Ghouls further in.
+            CreateDummy(new Vector3(-6f, 0f, 6f));
+            CreateDummy(new Vector3(8f, 0f, 4f));
+            var ghoul = AssetDatabase.LoadAssetAtPath<GameObject>(GhoulPrefabBuilder.PrefabPath);
+            if (ghoul == null)
+                Debug.LogWarning("[BloodyBullet] Ghoul prefab missing. Run BloodyBullet > Build Ghoul Prefab first, then rebuild this scene.");
+            else
+                foreach (var pos in new[] { new Vector3(-8f, 0f, 22f), new Vector3(0f, 0f, 25f), new Vector3(8f, 0f, 22f) })
+                {
+                    var g = (GameObject)PrefabUtility.InstantiatePrefab(ghoul);
+                    g.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, 180f, 0f));
+                }
 
             EditorSceneManager.SaveScene(scene, ScenePath);
+            string navPath = ScenePath.Replace(".unity", "_NavMesh.asset");
+            AssetDatabase.DeleteAsset(navPath);
+            AssetDatabase.CreateAsset(surface.navMeshData, navPath);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AddToBuildSettings(ScenePath);
             Debug.Log($"[BloodyBullet] Greybox scene saved to {ScenePath}. Press Play to test.");
         }
 
-        static void BuildLevel()
+        static void AddToBuildSettings(string path)
+        {
+            var scenes = EditorBuildSettings.scenes;
+            foreach (var s in scenes) if (s.path == path) return;
+            var list = new System.Collections.Generic.List<EditorBuildSettingsScene>(scenes) { new(path, true) };
+            EditorBuildSettings.scenes = list.ToArray();
+        }
+
+        static Transform BuildLevel()
         {
             var level = new GameObject("Level").transform;
             Box("Floor", level, new Vector3(0f, -0.5f, 10f), new Vector3(30f, 1f, 40f));
@@ -52,6 +86,9 @@ namespace BloodyBullet.Editor
 
             var crate = Box("PhysicsCrate", level, new Vector3(2f, 0.5f, 4f), Vector3.one);
             crate.gameObject.AddComponent<Rigidbody>().mass = 2f;
+            crate.gameObject.isStatic = false;
+            crate.SetParent(null); // keep the movable crate out of the NavMesh bake
+            return level;
         }
 
         static GameObject BuildPlayer(WeaponData weapon)
@@ -79,6 +116,10 @@ namespace BloodyBullet.Editor
             SetRef(gun, "data", weapon);
             SetRef(gun, "blood", blood);
             SetRef(gun, "aimOrigin", camGo.transform);
+
+            var exec = player.AddComponent<ExecuteAbility>();
+            SetRef(exec, "blood", blood);
+            SetRef(exec, "view", camGo.transform);
             return player;
         }
 
