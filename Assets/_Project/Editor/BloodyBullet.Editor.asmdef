@@ -1,6 +1,6 @@
 {
     "name": "BloodyBullet.Editor",
     "rootNamespace": "BloodyBullet.Editor",
-    "references": ["BloodyBullet", "Unity.AI.Navigation"],
+    "references": ["BloodyBullet", "Unity.AI.Navigation", "Unity.RenderPipelines.Universal.Runtime"],
     "includePlatforms": ["Editor"]
 }

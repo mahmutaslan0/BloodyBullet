@@ -5,51 +5,55 @@ using UnityEngine.AI;
 namespace BloodyBullet.Enemies
 {
     /// <summary>
-    /// Melee enemy brain (Ghoul): Idle until it sees the player, then Chase and Attack.
-    /// Getting shot alerts it immediately and briefly staggers it.
+    /// Shared enemy state machine: Idle until the player is seen, hit stagger, death.
+    /// Subclasses only decide what Chase and Attack mean (melee Ghoul, ranged Cultist).
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent), typeof(EnemyHealth))]
-    public class EnemyAI : MonoBehaviour
+    public abstract class EnemyBrain : MonoBehaviour
     {
         public enum State { Idle, Chase, Attack, Stunned, Dead }
 
-        [SerializeField] EnemyData data;
-        [SerializeField] Animator animator;
-        [SerializeField] Transform eye;
-        [SerializeField] LayerMask sightBlockers = ~0;
+        [SerializeField] protected EnemyData data;
+        [SerializeField] protected Animator animator;
+        [SerializeField] protected Transform eye;
+        [SerializeField] protected LayerMask sightBlockers = ~0;
 
-        static readonly int SpeedId = Animator.StringToHash("Speed");
-        static readonly int AttackId = Animator.StringToHash("Attack");
+        protected static readonly int SpeedId = Animator.StringToHash("Speed");
+        protected static readonly int AttackId = Animator.StringToHash("Attack");
         static readonly int HitId = Animator.StringToHash("Hit");
         static readonly int DeadId = Animator.StringToHash("Dead");
 
-        NavMeshAgent agent;
-        EnemyHealth health;
-        BloodResource player;
-        State state;
-        float stateTimer, nextAttackTime;
-        bool hitApplied;
+        protected NavMeshAgent agent;
+        protected EnemyHealth health;
+        protected BloodResource player;
+        protected State state;
+        protected float stateTimer;
 
         public State CurrentState => state;
 
-        void Awake()
+        protected virtual void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
             health = GetComponent<EnemyHealth>();
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (eye == null) eye = transform;
-            agent.speed = data != null ? data.moveSpeed : agent.speed;
+            if (data != null) agent.speed = data.moveSpeed;
 
             health.Damaged += OnDamaged;
             health.Died += OnDied;
         }
 
-        void Start() => player = FindAnyObjectByType<BloodResource>();
+        protected virtual void Start() => player = FindAnyObjectByType<BloodResource>();
 
         void Update()
         {
             if (state == State.Dead || data == null) return;
-            if (player == null || player.Pool.IsDepleted) { Enter(State.Idle); UpdateAnimator(); return; }
+            if (player == null || player.Pool.IsDepleted)
+            {
+                Enter(State.Idle);
+                UpdateAnimator();
+                return;
+            }
 
             stateTimer += Time.deltaTime;
             float dist = Vector3.Distance(transform.position, player.transform.position);
@@ -59,57 +63,44 @@ namespace BloodyBullet.Enemies
                 case State.Idle:
                     if (dist <= data.detectRange && CanSeePlayer()) Enter(State.Chase);
                     break;
-
-                case State.Chase:
-                    agent.SetDestination(player.transform.position);
-                    if (dist <= data.attackRange && Time.time >= nextAttackTime) Enter(State.Attack);
-                    break;
-
-                case State.Attack:
-                    FacePlayer();
-                    if (!hitApplied && stateTimer >= data.attackHitDelay)
-                    {
-                        hitApplied = true;
-                        if (dist <= data.attackRange + 0.5f)
-                            player.TakeDamage(data.attackDamage, player.transform.position, -transform.forward);
-                    }
-                    if (stateTimer >= data.attackCooldown * 0.6f) Enter(State.Chase);
-                    break;
-
                 case State.Stunned:
                     if (stateTimer >= data.hitStunDuration) Enter(State.Chase);
+                    break;
+                default:
+                    Tick(dist);
                     break;
             }
 
             UpdateAnimator();
         }
 
-        void Enter(State next)
+        /// <summary>Per-frame logic for the Chase and Attack states.</summary>
+        protected abstract void Tick(float distanceToPlayer);
+
+        protected virtual void OnEnter(State next) { }
+
+        protected void Enter(State next, bool force = false)
         {
-            if (state == next) return;
+            if (state == next && !force) return;
             state = next;
             stateTimer = 0f;
+            if (!agent.isOnNavMesh) return;
             agent.isStopped = next != State.Chase;
             if (agent.isStopped) agent.velocity = Vector3.zero;
-
-            if (next == State.Attack)
-            {
-                hitApplied = false;
-                nextAttackTime = Time.time + data.attackCooldown;
-                if (animator != null) animator.SetTrigger(AttackId);
-            }
+            OnEnter(next);
         }
 
-        bool CanSeePlayer()
+        protected bool CanSeePlayer()
         {
-            Vector3 from = eye.position;
-            Vector3 to = player.transform.position + Vector3.up * 0.6f;
-            if (!Physics.Linecast(from, to, out RaycastHit hit, sightBlockers, QueryTriggerInteraction.Ignore))
+            Vector3 to = PlayerAimPoint();
+            if (!Physics.Linecast(eye.position, to, out RaycastHit hit, sightBlockers, QueryTriggerInteraction.Ignore))
                 return true;
             return hit.collider.GetComponentInParent<BloodResource>() == player;
         }
 
-        void FacePlayer()
+        protected Vector3 PlayerAimPoint() => player.transform.position + Vector3.up * 0.6f;
+
+        protected void FacePlayer()
         {
             Vector3 dir = player.transform.position - transform.position;
             dir.y = 0f;
@@ -126,13 +117,13 @@ namespace BloodyBullet.Enemies
         {
             if (health.IsDead) return;
             if (animator != null) animator.SetTrigger(HitId);
-            if (state != State.Attack) { state = State.Idle; Enter(State.Stunned); }
+            if (state != State.Attack) Enter(State.Stunned, force: true);
         }
 
         void OnDied()
         {
             state = State.Dead;
-            agent.isStopped = true;
+            if (agent.isOnNavMesh) agent.isStopped = true;
             agent.enabled = false;
             foreach (var col in GetComponentsInChildren<Collider>()) col.enabled = false;
             if (animator != null) animator.SetBool(DeadId, true);

@@ -11,9 +11,11 @@ namespace BloodyBullet.Weapons
         [SerializeField] WeaponData data;
         [SerializeField] BloodResource blood;
         [SerializeField] Transform aimOrigin; // usually the camera
+        [SerializeField] Transform muzzle;    // where the flash and tracer start
 
         [Header("Optional VFX (particle prefabs)")]
         [SerializeField] ParticleSystem muzzleFlash;
+        [SerializeField] BulletTracer tracerPrefab;
         [SerializeField] GameObject surfaceImpactPrefab;
         [SerializeField] GameObject fleshImpactPrefab;
 
@@ -64,6 +66,13 @@ namespace BloodyBullet.Weapons
                     hit.rigidbody.AddForceAtPosition(ray.direction * data.impactForce, hit.point, ForceMode.Impulse);
 
                 SpawnImpact(isFlesh ? fleshImpactPrefab : surfaceImpactPrefab, hit);
+            }
+
+            if (tracerPrefab != null)
+            {
+                Vector3 from = muzzle != null ? muzzle.position : aimOrigin.position;
+                Vector3 to = didHit ? hit.point : ray.GetPoint(data.range);
+                Instantiate(tracerPrefab).Show(from, to);
             }
 
             Fired?.Invoke(hit, didHit);

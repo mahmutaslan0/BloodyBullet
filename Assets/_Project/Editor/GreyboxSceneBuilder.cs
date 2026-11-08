@@ -7,6 +7,7 @@ using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace BloodyBullet.Editor
 {
@@ -43,18 +44,11 @@ namespace BloodyBullet.Editor
             surface.BuildNavMesh();
             surface.navMeshData.name = "Greybox_NavMesh";
 
-            // Two dummies near the start for shooting practice, Ghouls further in.
+            // Two dummies near the start for shooting practice, enemies further in.
             CreateDummy(new Vector3(-6f, 0f, 6f));
             CreateDummy(new Vector3(8f, 0f, 4f));
-            var ghoul = AssetDatabase.LoadAssetAtPath<GameObject>(GhoulPrefabBuilder.PrefabPath);
-            if (ghoul == null)
-                Debug.LogWarning("[BloodyBullet] Ghoul prefab missing. Run BloodyBullet > Build Ghoul Prefab first, then rebuild this scene.");
-            else
-                foreach (var pos in new[] { new Vector3(-8f, 0f, 22f), new Vector3(0f, 0f, 25f), new Vector3(8f, 0f, 22f) })
-                {
-                    var g = (GameObject)PrefabUtility.InstantiatePrefab(ghoul);
-                    g.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, 180f, 0f));
-                }
+            SpawnEnemies(EnemyPrefabBuilder.GhoulPrefabPath, new Vector3(-8f, 0f, 20f), new Vector3(0f, 0f, 23f), new Vector3(8f, 0f, 20f));
+            SpawnEnemies(EnemyPrefabBuilder.CultistPrefabPath, new Vector3(-10f, 0f, 28f), new Vector3(10f, 0f, 28f));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             string navPath = ScenePath.Replace(".unity", "_NavMesh.asset");
@@ -63,6 +57,30 @@ namespace BloodyBullet.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddToBuildSettings(ScenePath);
             Debug.Log($"[BloodyBullet] Greybox scene saved to {ScenePath}. Press Play to test.");
+        }
+
+        [MenuItem("BloodyBullet/Build All (VFX, Enemies, Scene)", priority = 0)]
+        public static void BuildAll()
+        {
+            VFXBuilder.Build();
+            EnemyPrefabBuilder.BuildGhoul();
+            EnemyPrefabBuilder.BuildCultist();
+            Build();
+        }
+
+        static void SpawnEnemies(string prefabPath, params Vector3[] positions)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null)
+            {
+                Debug.LogWarning($"[BloodyBullet] {prefabPath} missing. Run BloodyBullet > Build All first.");
+                return;
+            }
+            foreach (var pos in positions)
+            {
+                var g = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                g.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, 180f, 0f));
+            }
         }
 
         static void AddToBuildSettings(string path)
@@ -83,6 +101,8 @@ namespace BloodyBullet.Editor
             Box("Cover_A", level, new Vector3(-4f, 0.75f, 6f), new Vector3(3f, 1.5f, 1f));
             Box("Cover_B", level, new Vector3(5f, 0.75f, 8f), new Vector3(2f, 1.5f, 2f));
             Box("Pillar", level, new Vector3(0f, 2f, 18f), new Vector3(1.5f, 5f, 1.5f));
+            Box("Cover_C", level, new Vector3(-7f, 0.75f, 25f), new Vector3(3f, 1.5f, 1f));
+            Box("Cover_D", level, new Vector3(7f, 0.75f, 25f), new Vector3(3f, 1.5f, 1f));
 
             var crate = Box("PhysicsCrate", level, new Vector3(2f, 0.5f, 4f), Vector3.one);
             crate.gameObject.AddComponent<Rigidbody>().mass = 2f;
@@ -108,6 +128,7 @@ namespace BloodyBullet.Editor
             cam.nearClipPlane = 0.05f;
             cam.fieldOfView = 75f;
             camGo.AddComponent<AudioListener>();
+            cam.GetUniversalAdditionalCameraData().renderPostProcessing = true; // bloom makes HDR blood glow
 
             var controller = player.AddComponent<FPSController>();
             SetRef(controller, "cameraPivot", camGo.transform);
@@ -116,6 +137,21 @@ namespace BloodyBullet.Editor
             SetRef(gun, "data", weapon);
             SetRef(gun, "blood", blood);
             SetRef(gun, "aimOrigin", camGo.transform);
+
+            var muzzle = new GameObject("Muzzle").transform;
+            muzzle.SetParent(camGo.transform, false);
+            muzzle.localPosition = new Vector3(0.22f, -0.18f, 0.55f);
+            SetRef(gun, "muzzle", muzzle);
+
+            var flashPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.MuzzleFlashPath);
+            if (flashPrefab != null)
+            {
+                var flash = (GameObject)PrefabUtility.InstantiatePrefab(flashPrefab, muzzle);
+                SetRef(gun, "muzzleFlash", flash.GetComponent<ParticleSystem>());
+            }
+            SetRef(gun, "tracerPrefab", AssetDatabase.LoadAssetAtPath<BulletTracer>(VFXBuilder.TracerPath));
+            SetRef(gun, "surfaceImpactPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.SurfaceImpactPath));
+            SetRef(gun, "fleshImpactPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.BloodSprayPath));
 
             var exec = player.AddComponent<ExecuteAbility>();
             SetRef(exec, "blood", blood);
