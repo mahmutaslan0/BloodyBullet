@@ -17,6 +17,7 @@ namespace BloodyBullet.Core
 
         void Awake()
         {
+            Time.timeScale = 1f; // a restart during hitstop must not stay slowed down
             if (playerBlood == null) playerBlood = FindAnyObjectByType<BloodResource>();
             if (playerBlood != null) playerBlood.Depleted += OnPlayerDied;
         }

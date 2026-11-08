@@ -1,0 +1,30 @@
+# Ses Kurulumu
+
+Ses kodu hazır: [AudioFeedback.cs](../Assets/_Project/Scripts/Feel/AudioFeedback.cs). Eksik olan yalnızca ses dosyaları.
+Boş bırakılan yuvalar sessizce atlanır, bu yüzden oyun ses olmadan da çalışır.
+
+## Nereye takılır
+Test sahnesinde **Main Camera** objesini seç. Inspector'da **Audio Feedback** bileşenini bul. Her yuva bir dizi.
+Yuvaya birden fazla ses koyarsan kod her seferinde rastgele birini ve hafif farklı perdeyle çalar. Aynı sesin tekrarı daha az yapay duyulur.
+
+| Yuva | Ne zaman çalar | Önerilen ses | Kaç tane |
+|---|---|---|---|
+| Shoot | Her atışta | Kısa, ıslak bir atış. Kenney Impact Sounds içindeki "impactPunch" sesleri işe yarar. | 2-3 |
+| Dry Fire | Kan yetmediğinde tetiğe basınca | Metalik "klik" | 1 |
+| Player Hurt | Hasar alınca | Boğuk darbe ve inleme | 2-3 |
+| Execution | İnfazda | Ağır, tok bir vuruş. Varsa ıslak bir ses. | 1-2 |
+| Orb Collect | Her kan küresinde | Kısa, tiz bir "pıt" | 2-3 |
+| Heartbeat | Kan düşükken her kalp atışında | Tek bir kalp atışı. Kod ekrandaki nabızla senkron çalar. | 1 |
+| Flesh Hit | Düşmana isabette | Kenney Impact Sounds "impactSoft" | 2-3 |
+| Surface Hit | Duvara isabette | Kenney Impact Sounds "impactPlank" veya "impactMetal" | 2-3 |
+| Enemy Death | Düşman ölünce, düşmanın yerinde | Kemik kırılması veya çöküş | 2 |
+
+## Nereden indirilir (ücretsiz)
+- **Kenney Impact Sounds** (CC0): https://kenney.nl/assets/impact-sounds
+- **Kenney Interface Sounds** (CC0): https://kenney.nl/assets/interface-sounds. Küre ve klik sesleri için.
+- **freesound.org:** Kalp atışı ve kemik sesleri için. Arama sonuçlarında lisans filtresinden **Creative Commons 0** seçin. CC-BY seçerseniz yazarın adını krediye mutlaka yazın.
+
+## Kurallar
+1. Sesleri `Assets/ThirdParty/Audio/<PaketAdı>/` altına koy.
+2. Her paketi ve freesound'dan aldığın her sesi [CREDITS.md](../CREDITS.md) tablosuna ekle: ad, yazar, lisans, link.
+3. Uzun sesleri (müzik, ortam) Inspector'da **Load Type: Streaming** yap. Kısa efektler **Decompress On Load** kalsın.

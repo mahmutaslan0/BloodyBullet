@@ -21,10 +21,15 @@ namespace BloodyBullet.Player
         [SerializeField] float lookSensitivity = 0.12f;
         [SerializeField] float maxPitch = 85f;
 
+        [Header("Recoil")]
+        [Tooltip("How fast the view returns after a recoil kick (degrees per second).")]
+        [SerializeField] float recoilRecovery = 18f;
+
         CharacterController controller;
         InputAction moveAction, lookAction, jumpAction, sprintAction;
         Vector3 planarVelocity;
         float verticalVelocity, pitch;
+        Vector2 recoil; // x = pitch up, y = yaw
 
         public Vector3 Velocity => planarVelocity + Vector3.up * verticalVelocity;
         public bool IsGrounded => controller.isGrounded;
@@ -58,7 +63,17 @@ namespace BloodyBullet.Player
         void Update()
         {
             if (InputEnabled) Look();
+            recoil = Vector2.MoveTowards(recoil, Vector2.zero, recoilRecovery * Time.deltaTime);
+            if (cameraPivot != null)
+                cameraPivot.localRotation = Quaternion.Euler(Mathf.Clamp(pitch - recoil.x, -maxPitch, maxPitch), recoil.y, 0f);
             Move();
+        }
+
+        /// <summary>Kicks the view up (and slightly sideways); it recovers on its own.</summary>
+        public void AddRecoil(float pitchUp, float yawJitter)
+        {
+            recoil.x = Mathf.Min(recoil.x + pitchUp, 12f);
+            recoil.y = Mathf.Clamp(recoil.y + Random.Range(-yawJitter, yawJitter), -4f, 4f);
         }
 
         void Look()
@@ -66,7 +81,6 @@ namespace BloodyBullet.Player
             Vector2 delta = lookAction.ReadValue<Vector2>() * lookSensitivity;
             transform.Rotate(Vector3.up, delta.x, Space.Self);
             pitch = Mathf.Clamp(pitch - delta.y, -maxPitch, maxPitch);
-            if (cameraPivot != null) cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
         }
 
         void Move()

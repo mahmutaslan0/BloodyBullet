@@ -20,6 +20,8 @@ namespace BloodyBullet.Core
 
         public event Action<float, float> Changed;
         public event Action Depleted;
+        /// <summary>Raised only for damage taken (not for blood spent on shots).</summary>
+        public event Action<float> Damaged;
 
         BloodPool CreatePool()
         {
@@ -31,6 +33,11 @@ namespace BloodyBullet.Core
 
         public bool TrySpend(float amount) => Pool.TrySpend(amount);
         public void Gain(float amount) => Pool.Gain(amount);
-        public void TakeDamage(float amount, Vector3 hitPoint, Vector3 hitNormal) => Pool.TakeDamage(amount);
+        public void TakeDamage(float amount, Vector3 hitPoint, Vector3 hitNormal)
+        {
+            if (amount <= 0f || Pool.IsDepleted) return;
+            Pool.TakeDamage(amount);
+            Damaged?.Invoke(amount);
+        }
     }
 }

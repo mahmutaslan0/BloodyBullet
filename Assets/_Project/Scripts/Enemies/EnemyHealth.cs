@@ -23,6 +23,8 @@ namespace BloodyBullet.Enemies
         public event Action<float, Vector3, Vector3> Damaged; // amount, point, normal
         public event Action BecameExecutable;
         public event Action Died;
+        /// <summary>Raised for every enemy death (audio, camera feedback).</summary>
+        public static event Action<EnemyHealth> AnyDied;
 
         public void TakeDamage(float amount, Vector3 hitPoint, Vector3 hitNormal)
         {
@@ -31,7 +33,7 @@ namespace BloodyBullet.Enemies
             current = Mathf.Max(0f, Current - amount);
             Damaged?.Invoke(amount, hitPoint, hitNormal);
 
-            if (IsDead) Died?.Invoke();
+            if (IsDead) { Died?.Invoke(); AnyDied?.Invoke(this); }
             else if (!wasExecutable && IsExecutable) BecameExecutable?.Invoke();
         }
 
@@ -41,6 +43,7 @@ namespace BloodyBullet.Enemies
             if (IsDead) return;
             current = 0f;
             Died?.Invoke();
+            AnyDied?.Invoke(this);
         }
     }
 }

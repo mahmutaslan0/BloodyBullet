@@ -1,12 +1,15 @@
 using BloodyBullet.Core;
 using BloodyBullet.Enemies;
+using BloodyBullet.Feel;
 using BloodyBullet.Player;
 using BloodyBullet.UI;
 using BloodyBullet.Weapons;
 using Unity.AI.Navigation;
+using Unity.Cinemachine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace BloodyBullet.Editor
@@ -19,6 +22,9 @@ namespace BloodyBullet.Editor
     {
         const string ScenePath = "Assets/_Project/Scenes/Greybox_Test.unity";
         const string WeaponPath = "Assets/_Project/Data/WD_BloodPistol.asset";
+        const string ProfilePath = "Assets/_Project/Data/VP_Game.asset";
+        // Placeholder viewmodel from KayKit Skeletons; swap for another credited weapon model any time.
+        const string ViewModelPath = "Assets/ThirdParty/KayKit_Skeletons/Skeleton_Crossbow.fbx";
 
         [MenuItem("BloodyBullet/Build Greybox Test Scene")]
         public static void Build()
@@ -30,14 +36,15 @@ namespace BloodyBullet.Editor
             if (defaultCam != null) Object.DestroyImmediate(defaultCam); // the player brings its own camera
 
             var level = BuildLevel();
-            var player = BuildPlayer(GetOrCreateWeapon());
-            var blood = player.GetComponent<BloodResource>();
+            var rig = BuildPlayer(GetOrCreateWeapon());
+            BuildFeedback(rig);
 
             var hud = new GameObject("HUD").AddComponent<DebugBloodHUD>();
-            SetRef(hud, "blood", blood);
-            SetRef(hud, "execute", player.GetComponent<ExecuteAbility>());
+            SetRef(hud, "blood", rig.Blood);
+            SetRef(hud, "execute", rig.Execute);
+            SetRef(hud, "gun", rig.Gun);
             var gm = new GameObject("GameManager").AddComponent<GameManager>();
-            SetRef(gm, "playerBlood", blood);
+            SetRef(gm, "playerBlood", rig.Blood);
 
             var surface = level.gameObject.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
@@ -111,36 +118,83 @@ namespace BloodyBullet.Editor
             return level;
         }
 
-        static GameObject BuildPlayer(WeaponData weapon)
+        class PlayerRig
         {
-            var player = new GameObject("Player");
+            public GameObject Root;
+            public BloodResource Blood;
+            public FPSController Controller;
+            public BloodGun Gun;
+            public ExecuteAbility Execute;
+            public CinemachineCamera Vcam;
+            public Camera OutputCamera;
+        }
+
+        static PlayerRig BuildPlayer(WeaponData weapon)
+        {
+            var rig = new PlayerRig();
+            var player = rig.Root = new GameObject("Player");
             player.transform.position = new Vector3(0f, 1f, 0f);
             var cc = player.AddComponent<CharacterController>();
             cc.height = 1.8f;
             cc.radius = 0.35f;
-            var blood = player.AddComponent<BloodResource>();
+            var blood = rig.Blood = player.AddComponent<BloodResource>();
 
-            var camGo = new GameObject("PlayerCamera");
+            // The player rotates this Cinemachine camera; the real camera copies it plus impulse shake.
+            // Aiming uses the pivot, so screen shake never moves the crosshair target.
+            var pivotGo = new GameObject("CameraPivot");
+            pivotGo.transform.SetParent(player.transform, false);
+            pivotGo.transform.localPosition = new Vector3(0f, 0.65f, 0f);
+            var vcam = rig.Vcam = pivotGo.AddComponent<CinemachineCamera>();
+            var lens = LensSettings.Default;
+            lens.FieldOfView = 75f;
+            lens.NearClipPlane = 0.03f;
+            lens.FarClipPlane = 500f;
+            vcam.Lens = lens;
+            pivotGo.AddComponent<CinemachineImpulseListener>();
+
+            var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
-            camGo.transform.SetParent(player.transform, false);
-            camGo.transform.localPosition = new Vector3(0f, 0.65f, 0f);
-            var cam = camGo.AddComponent<Camera>();
-            cam.nearClipPlane = 0.05f;
+            camGo.transform.SetPositionAndRotation(pivotGo.transform.position, pivotGo.transform.rotation);
+            var cam = rig.OutputCamera = camGo.AddComponent<Camera>();
+            cam.nearClipPlane = 0.03f;
             cam.fieldOfView = 75f;
             camGo.AddComponent<AudioListener>();
+            camGo.AddComponent<CinemachineBrain>();
             cam.GetUniversalAdditionalCameraData().renderPostProcessing = true; // bloom makes HDR blood glow
 
-            var controller = player.AddComponent<FPSController>();
-            SetRef(controller, "cameraPivot", camGo.transform);
+            var controller = rig.Controller = player.AddComponent<FPSController>();
+            SetRef(controller, "cameraPivot", pivotGo.transform);
 
-            var gun = camGo.AddComponent<BloodGun>();
+            var gun = rig.Gun = pivotGo.AddComponent<BloodGun>();
             SetRef(gun, "data", weapon);
             SetRef(gun, "blood", blood);
-            SetRef(gun, "aimOrigin", camGo.transform);
+            SetRef(gun, "aimOrigin", pivotGo.transform);
+
+            // Viewmodel: lives under the real camera so it shakes with the view.
+            var holder = new GameObject("WeaponHolder").transform;
+            holder.SetParent(camGo.transform, false);
+            holder.localPosition = new Vector3(0.22f, -0.2f, 0.4f);
+            var feel = holder.gameObject.AddComponent<WeaponFeel>();
+            SetRef(feel, "controller", controller);
+            SetRef(feel, "gun", gun);
+
+            var weaponModel = AssetDatabase.LoadAssetAtPath<GameObject>(ViewModelPath);
+            if (weaponModel != null)
+            {
+                var vm = (GameObject)PrefabUtility.InstantiatePrefab(weaponModel, holder);
+                vm.name = "ViewModel";
+                vm.transform.localScale = Vector3.one * 0.6f;
+                var skeletonMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/M_Skeleton.mat");
+                foreach (var r in vm.GetComponentsInChildren<Renderer>())
+                {
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    if (skeletonMat != null) r.sharedMaterial = skeletonMat;
+                }
+            }
 
             var muzzle = new GameObject("Muzzle").transform;
-            muzzle.SetParent(camGo.transform, false);
-            muzzle.localPosition = new Vector3(0.22f, -0.18f, 0.55f);
+            muzzle.SetParent(holder, false);
+            muzzle.localPosition = new Vector3(0f, 0.05f, 0.35f);
             SetRef(gun, "muzzle", muzzle);
 
             var flashPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.MuzzleFlashPath);
@@ -153,10 +207,78 @@ namespace BloodyBullet.Editor
             SetRef(gun, "surfaceImpactPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.SurfaceImpactPath));
             SetRef(gun, "fleshImpactPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.BloodSprayPath));
 
-            var exec = player.AddComponent<ExecuteAbility>();
+            var exec = rig.Execute = player.AddComponent<ExecuteAbility>();
             SetRef(exec, "blood", blood);
-            SetRef(exec, "view", camGo.transform);
-            return player;
+            SetRef(exec, "view", pivotGo.transform);
+            return rig;
+        }
+
+        static void BuildFeedback(PlayerRig rig)
+        {
+            // Screen shake, hitstop, FOV kicks
+            var hubGo = new GameObject("FeedbackHub");
+            var source = hubGo.AddComponent<CinemachineImpulseSource>();
+            source.ImpulseDefinition.ImpulseType = CinemachineImpulseDefinition.ImpulseTypes.Uniform;
+            source.ImpulseDefinition.ImpulseShape = CinemachineImpulseDefinition.ImpulseShapes.Bump;
+            source.ImpulseDefinition.ImpulseDuration = 0.18f;
+            var hub = hubGo.AddComponent<FeedbackHub>();
+            SetRef(hub, "vcam", rig.Vcam);
+            SetRef(hub, "blood", rig.Blood);
+            SetRef(hub, "gun", rig.Gun);
+            SetRef(hub, "execute", rig.Execute);
+            SetRef(hub, "controller", rig.Controller);
+
+            // Post-processing volume + blood vignette
+            var volumeGo = new GameObject("PostProcessVolume");
+            var volume = volumeGo.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 1f;
+            volume.sharedProfile = GetOrCreateProfile();
+            var vignette = volumeGo.AddComponent<BloodVignette>();
+            SetRef(vignette, "volume", volume);
+            SetRef(vignette, "blood", rig.Blood);
+
+            // 2D sound effects on the listener
+            var audioGo = rig.OutputCamera.gameObject;
+            var src = audioGo.AddComponent<AudioSource>();
+            src.playOnAwake = false;
+            src.spatialBlend = 0f;
+            var audio = audioGo.AddComponent<AudioFeedback>();
+            SetRef(audio, "blood", rig.Blood);
+            SetRef(audio, "gun", rig.Gun);
+            SetRef(audio, "execute", rig.Execute);
+            SetRef(audio, "vignette", vignette);
+        }
+
+        static VolumeProfile GetOrCreateProfile()
+        {
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ProfilePath);
+            if (profile != null) return profile;
+
+            profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, ProfilePath);
+
+            var bloom = profile.Add<Bloom>(true);
+            bloom.threshold.Override(1f);
+            bloom.intensity.Override(0.9f);
+            bloom.scatter.Override(0.6f);
+
+            var vignette = profile.Add<Vignette>(true);
+            vignette.intensity.Override(0.25f);
+            vignette.smoothness.Override(0.45f);
+            vignette.color.Override(new Color(0.35f, 0f, 0.02f));
+
+            var color = profile.Add<ColorAdjustments>(true);
+            color.saturation.Override(-15f);
+            color.contrast.Override(10f);
+
+            var tone = profile.Add<Tonemapping>(true);
+            tone.mode.Override(TonemappingMode.ACES);
+
+            foreach (var component in profile.components) AssetDatabase.AddObjectToAsset(component, profile);
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+            return profile;
         }
 
         static void CreateDummy(Vector3 position)

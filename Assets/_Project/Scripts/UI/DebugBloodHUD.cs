@@ -1,5 +1,6 @@
 using BloodyBullet.Core;
 using BloodyBullet.Player;
+using BloodyBullet.Weapons;
 using UnityEngine;
 
 namespace BloodyBullet.UI
@@ -12,15 +13,28 @@ namespace BloodyBullet.UI
     {
         [SerializeField] BloodResource blood;
         [SerializeField] ExecuteAbility execute;
+        [SerializeField] BloodGun gun;
+        [SerializeField] float hitMarkerDuration = 0.12f;
 
         Texture2D pixel;
         GUIStyle promptStyle;
+        float hitMarkerUntil;
 
         void Awake()
         {
             if (blood == null) blood = FindAnyObjectByType<BloodResource>();
             if (execute == null) execute = FindAnyObjectByType<ExecuteAbility>();
+            if (gun == null) gun = FindAnyObjectByType<BloodGun>();
             pixel = Texture2D.whiteTexture;
+        }
+
+        void OnEnable() { if (gun != null) gun.Fired += OnFired; }
+        void OnDisable() { if (gun != null) gun.Fired -= OnFired; }
+
+        void OnFired(RaycastHit hit, bool didHit)
+        {
+            if (didHit && hit.collider.GetComponentInParent<IDamageable>() is IDamageable d && !ReferenceEquals(d, blood))
+                hitMarkerUntil = Time.unscaledTime + hitMarkerDuration;
         }
 
         void OnGUI()
@@ -36,6 +50,18 @@ namespace BloodyBullet.UI
             float cx = Screen.width * 0.5f, cy = Screen.height * 0.5f;
             DrawRect(new Rect(cx - 1f, cy - 8f, 2f, 16f), Color.white);
             DrawRect(new Rect(cx - 8f, cy - 1f, 16f, 2f), Color.white);
+
+            if (Time.unscaledTime < hitMarkerUntil)
+            {
+                var matrix = GUI.matrix;
+                GUIUtility.RotateAroundPivot(45f, new Vector2(cx, cy));
+                var red = new Color(1f, 0.2f, 0.15f);
+                DrawRect(new Rect(cx - 1.5f, cy - 16f, 3f, 8f), red);
+                DrawRect(new Rect(cx - 1.5f, cy + 8f, 3f, 8f), red);
+                DrawRect(new Rect(cx - 16f, cy - 1.5f, 8f, 3f), red);
+                DrawRect(new Rect(cx + 8f, cy - 1.5f, 8f, 3f), red);
+                GUI.matrix = matrix;
+            }
 
             if (execute != null && execute.CurrentTarget != null)
             {
