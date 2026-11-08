@@ -166,9 +166,12 @@ namespace BloodyBullet.Editor
             var importer = (ModelImporter)AssetImporter.GetAtPath(path);
             if (importer == null) return;
             if (importer.animationType == ModelImporterAnimationType.Generic
-                && importer.avatarSetup == ModelImporterAvatarSetup.CreateFromThisModel) return;
+                && importer.avatarSetup == ModelImporterAvatarSetup.CreateFromThisModel
+                && !importer.optimizeBones) return;
             importer.animationType = ModelImporterAnimationType.Generic;
             importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            // Keep unweighted bones such as handslot.r; props like the Cultist's staff attach to them.
+            importer.optimizeBones = false;
             importer.SaveAndReimport();
         }
 
