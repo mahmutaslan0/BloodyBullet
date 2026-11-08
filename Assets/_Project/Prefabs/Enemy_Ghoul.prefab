@@ -45,6 +45,7 @@ GameObject:
   - component: {fileID: 6633454446005909541}
   - component: {fileID: 3811231833841825582}
   - component: {fileID: 6229842470659107203}
+  - component: {fileID: 5428321000852614854}
   m_Layer: 0
   m_Name: Enemy_Ghoul
   m_TagString: Untagged
@@ -139,7 +140,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe0c6aa316f1435798a6ea89a1d9f10e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Enemies.EnemyAI
+  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Enemies.MeleeEnemyAI
   data: {fileID: 11400000, guid: 323b625b948adbd428cf8e27f04b385f, type: 2}
   animator: {fileID: 1865437792385710505}
   eye: {fileID: 8321002494778868788}
@@ -164,6 +165,22 @@ MonoBehaviour:
   glowPulseSpeed: 6
   fallbackFlash: {r: 4, g: 3, b: 3, a: 1}
   fallbackExecute: {r: 2, g: 0, b: 0, a: 1}
+--- !u!114 &5428321000852614854
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3315765831170342324}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd64ea1b33d2483c979b20984e606a1d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Enemies.EnemyDeathDrops
+  deathVfxPrefab: {fileID: 3880746302141097960, guid: 4b1512c4d6eff8f4698c4896ea0b3293, type: 3}
+  orbPrefab: {fileID: 4331754424522412656, guid: 87b441cf7f7abee4991dc10e60f5ba54, type: 3}
+  orbCount: 3
+  spawnOffset: {x: 0, y: 1.4067142, z: 0}
 --- !u!1001 &5226929157694129208
 PrefabInstance:
   m_ObjectHideFlags: 0
