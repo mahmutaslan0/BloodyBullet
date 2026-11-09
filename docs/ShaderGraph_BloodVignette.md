@@ -20,19 +20,24 @@ Pencere ve düğmelerin yeri için önce [ShaderGraph_EnemyFX.md](ShaderGraph_En
 3. Fragment bloğunda yalnızca **Base Color** ve **Alpha** göreceksin. Bu normal.
 
 ## 2. Blackboard
-**Global değerler için önemli:** Bu üç özelliğin **Exposed** kutusu **işaretsiz** olmalı. İşaretsiz özellik materyalden değil, koddan gelen global değerden okunur.
+**Global değerler için önemli:** İlk üç özelliğin **Scope** ayarı **Global** olmalı ve **Show In Inspector** kutusu işaretsiz kalmalı. Global özellik materyalden değil, koddan gelen değerden okunur.
 
-| Ad | Reference | Tür | Exposed | Default |
+Bu ayarları bulmak için özelliğe Blackboard'da tıkla. Graph Inspector penceresinde **Node Settings** sekmesine geç.
+- **Scope:** Açılır liste. **Per Material** yazıyorsa **Global** seç.
+- **Show In Inspector:** Eski sürümlerde bu kutunun adı **Exposed** idi.
+- Listede Scope yoksa **Override Property Declaration** kutusunu işaretle. Altında çıkan **Shader Declaration** listesinden **Global** seç.
+
+Tabloda ✔ olanlar varsayılan ayarda kalır, yani Scope **Per Material** ve Show In Inspector işaretli.
+
+| Ad | Reference | Tür | Global | Default |
 |---|---|---|---|---|
-| BloodLow | `_BloodLow` | Float | ✘ | 0 |
-| BloodPulse | `_BloodPulse` | Float | ✘ | 0 |
-| DamageFlash | `_DamageFlash` | Float | ✘ | 0 |
-| BloodColor | `_BloodColor` | Color | ✔ | (0.35, 0, 0.02) |
-| Radius | `_Radius` | Float, Slider 0-1 | ✔ | 0.75 |
-| Softness | `_Softness` | Float | ✔ | 0.35 |
-| NoiseScale | `_NoiseScale` | Float | ✔ | 12 |
-
-Exposed kutusu, özelliği seçince Graph Inspector'ın **Node Settings** sekmesinde.
+| BloodLow | `_BloodLow` | Float | ✔ | 0 |
+| BloodPulse | `_BloodPulse` | Float | ✔ | 0 |
+| DamageFlash | `_DamageFlash` | Float | ✔ | 0 |
+| BloodColor | `_BloodColor` | Color | ✘ | (0.35, 0, 0.02) |
+| Radius | `_Radius` | Float, Slider 0-1 | ✘ | 0.75 |
+| Softness | `_Softness` | Float | ✘ | 0.35 |
+| NoiseScale | `_NoiseScale` | Float | ✘ | 12 |
 
 ## 3. Node'lar
 
@@ -79,5 +84,5 @@ Grafik çalışınca iki efekt üst üste biner. İstersen `PostProcessVolume` o
 
 ## Sık karşılaşılan sorunlar
 - **Ekran tamamen siyah veya donuk:** URP Sample Buffer'ın Source Buffer ayarı BlitSource değil.
-- **Hiçbir şey değişmiyor:** Global özelliklerin Exposed kutusu işaretli kalmış ya da Reference adı yanlış.
+- **Hiçbir şey değişmiyor:** İlk üç özelliğin Scope ayarı Per Material kalmış ya da Reference adı yanlış.
 - **Efekt sahne görünümünde de çıkıyor:** Bu normal, sorun değil.
