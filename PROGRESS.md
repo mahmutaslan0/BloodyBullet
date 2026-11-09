@@ -1,0 +1,83 @@
+# BloodyBullet: İlerleme Kaydı
+
+Bu dosya projede nerede kaldığımızı gösterir. Her çalışma oturumunun sonunda güncellenir.
+Son güncelleme: 9 Kasım 2026
+
+## Proje özeti
+- **Ders:** Unity dersi vize ve final projesi. Ekip 3 kişi, vizeye yaklaşık 2 hafta var.
+- **Vizede istenen:** Çalışan, oynanabilir bir prototip ve en fazla 7 dakikalık bir sunum.
+- **Kurallar:** Kendi asset'imizi üretmiyoruz ve kullandığımız her asset'i [CREDITS.md](CREDITS.md) dosyasına yazıyoruz. Vampire Survivors klonu ve arena oyunu yapmıyoruz.
+- **ProBuilder:** Yalnızca seviye taslağı için kullanılır, oyun içi asset için kullanılmaz.
+- **Oyun:** "Kanınla Ateş Et". Gotik temalı, doğrusal bir birinci şahıs nişancı.
+- **Ana mekanik:** Kan hem can hem mermi. Her atış kan harcar. Canı azalan düşmanı E ile infaz etmek ve düşmanların bıraktığı kan kürelerini toplamak kanı doldurur.
+- **Teknik:** Unity 6000.2.7f2, URP, yeni Input System, AI Navigation, Cinemachine 3 ve ProBuilder.
+- **Depo:** https://github.com/mahmutaslan0/BloodyBullet. Depo özel, çalışma dalı `main`.
+- **Ayrıntılı plan:** GDD, efekt listesi, görev dağılımı, takvim ve sunum akışı plan dosyasında. Plan şunları içerir:
+  - **Görev dağılımı:** A oynanışı, B düşmanları ve seviyeyi, C efektleri ve sunumu üstlenir.
+  - **Bölümler:** Bölüm 1 ve 2 vizede oynanabilir olacak. Bölüm 3 ve mini boss finale kalıyor.
+
+## Yapılanlar
+
+### 1. Kurulum
+- Git deposu açıldı ve GitHub'a bağlandı.
+- **Git ayarları:** Unity için `.gitignore` eklendi. Modeller, dokular, sesler ve fontlar Git LFS ile saklanıyor.
+- Klasör yapısı kuruldu: `Assets/_Project` ve `Assets/ThirdParty`.
+- Assembly tanımları eklendi: oyun kodu, editör araçları ve testler ayrı.
+- Cinemachine ve ProBuilder paketleri eklendi.
+- KayKit Skeletons ve KayKit Dungeon Remastered paketleri eklendi. Lisansları CC0, [CREDITS.md](CREDITS.md) dosyasına yazıldı.
+
+### 2. Kan döngüsü ve oyuncu
+- **Kan sistemi:** Kan harcanabiliyor, kazanılabiliyor ve hasarla azalıyor. Kan sıfırlanınca "Depleted" olayı tetikleniyor. EditMode testleri bu davranışı doğruluyor.
+- **FPS kontrolcüsü:** Yürüme, koşma, zıplama, fareyle bakış ve silah geri tepmesi çalışıyor.
+- **Kan tabancası:** Her atış 4 kan harcıyor. Atış anında isabet ediyor, iz çizgisi bırakıyor ve namlu alevi çıkarıyor. Duvara ve düşmana isabette farklı efektler çıkıyor.
+- **İnfaz:** Canı %30'un altına inen düşman parlıyor. Oyuncu E'ye basarak onu infaz edebiliyor ve +25 kan kazanıyor.
+- **Ölüm ekranı:** Kan bitince "KANIN TÜKENDİ" ekranı çıkıyor. R tuşu bölümü yeniden başlatıyor.
+- **Geçici arayüz:** IMGUI ile çizilen hata ayıklama ekranında kan barı, nişangah, infaz yazısı ve isabet işareti var.
+
+### 3. Düşmanlar
+- **Ortak yapay zeka:** Tüm düşmanlar aynı durum makinesini kullanıyor: Bekle, Kovala, Saldır, Sersemle ve Öl.
+- **Ghoul:** Skeleton_Minion modelini kullanıyor. Yakın dövüşçü, oyuncu yaklaşınca kovalıyor. Kullanıcı test etti, hatasız çalışıyor.
+- **Kültist:** Skeleton_Mage modelini kullanıyor. Mesafesini koruyor ve önden nişan alarak kan mermisi atıyor. Mermiye ateş edilirse patlıyor.
+- **Ölüm:** Ölen düşman patlama efekti çıkarıyor ve kan küreleri bırakıyor. Küreler oyuncuya doğru uçuyor ve her biri +3 kan veriyor.
+- **Animasyon:** Paketlerde yakın dövüş animasyonu yok. Saldırı için şimdilik "Throw" animasyonu kullanılıyor.
+
+### 4. Shader Graph ve efektler
+- **SG_EnemyFX:** Kullanıcı rehberle kurdu ve shader çalışıyor. Rehberi [docs/ShaderGraph_EnemyFX.md](docs/ShaderGraph_EnemyFX.md). İçerdiği efektler:
+  - Vurulunca parlama.
+  - İnfaz edilebilir düşmanda nabız gibi atan fresnel kontur.
+  - Ölümde noise ile çözülme.
+- **Particle efektleri:** Namlu alevi, kan spreyi, duvar isabeti, ölüm patlaması, mermi patlaması ve kan küresi izi var. Bu efektleri editör aracı üretiyor.
+- **Hissiyat:** Cinemachine Impulse ile kamera sarsıntısı ve hitstop çalışıyor. Yakınlaşma etkisi için FOV değişiyor. Silahta geri tepme, sallanma ve yürüme salınımı var.
+- **Ekran efektleri:** URP post-processing'de Bloom, Vignette ve renk ayarı açık. Kan azalınca vinyet kalp atışıyla nabız atıyor.
+- **Ses:** Ses kodu hazır, ses dosyaları henüz yok. Rehber [docs/Audio_Setup.md](docs/Audio_Setup.md).
+
+### 5. Editör araçları
+Unity menüsündeki **BloodyBullet** başlığı altında şu komutlar var:
+- **Build All (VFX, Enemies, Scene):** Her şeyi baştan kurar.
+- **Build VFX Prefabs:** Particle prefab'larını ve materyallerini üretir.
+- **Build Ghoul Prefab** ve **Build Cultist Prefab:** Düşman prefab'larını üretir.
+- **Build Greybox Test Scene:** Test sahnesini kurar, NavMesh'i hazırlar ve sahneyi Build Settings'e ekler.
+
+**Dikkat:** Araçlar yeniden çalıştırılınca elle yapılan ayarların üzerine yazar. Yalnızca M_Skeleton materyali ve veri dosyaları korunur.
+
+## Şu an nerede kaldık
+1. **SG_BloodVignette:** Ekran kenarındaki kan efekti kuruluyor. Rehber [docs/ShaderGraph_BloodVignette.md](docs/ShaderGraph_BloodVignette.md). Unity 6'da "Exposed" kutusu kaldırıldı. Yerine **Scope = Global** ayarı kullanılıyor ve rehber buna göre düzeltildi.
+2. **Kültist'in asası:** Asa eline takılmamıştı. Hata araçta düzeltildi. **BloodyBullet > Build Cultist Prefab** çalıştırılmalı, ardından File > Save Project yapılıp commit atılmalı.
+3. **Model boyları:** Ghoul 2.34 m, Kültist 2.81 m ölçüldü. Oyunda fazla iri görünürlerse ölçekleri küçültülecek.
+
+## Sıradaki işler
+- [ ] Bölüm 1 ve 2'yi KayKit mahzen parçalarıyla kurmak. ProBuilder yalnızca taslak için.
+- [ ] IMGUI ekranı yerine gerçek bir HUD yapmak.
+- [ ] Seviye sonu ve kazanma ekranı eklemek.
+- [ ] Kan sunaklarını eklemek: tek kullanımlık kan doldurma noktaları.
+- [ ] Sesleri indirip yerleştirmek ve CREDITS'e yazmak.
+- [ ] SG_BloodWeapon: silahın üzerinde akan kan efekti.
+- [ ] Silah modeli bulmak. Şu an yerine geçici olarak iskeletin arbaleti duruyor.
+- [ ] Bir PC build almak ve yedek oynanış videosu kaydetmek.
+- [ ] Sunumu ve kredi slaytını hazırlamak.
+- [ ] **Final için:** Mini boss, Bölüm 3 ve menüler.
+
+## Çalışma kuralları
+- Yeni script'lerin `.meta` dosyaları da commit'e girmeli. Aksi halde ekip arkadaşlarında GUID çakışması olur.
+- Unity'de yapılan değişiklikler diske yazılsın diye commit öncesi **File > Save Project** yapılmalı.
+- İndirilen her asset `Assets/ThirdParty/` altına konmalı ve [CREDITS.md](CREDITS.md) dosyasına yazılmalı.
