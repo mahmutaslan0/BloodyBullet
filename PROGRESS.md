@@ -1,7 +1,7 @@
 # BloodyBullet: İlerleme Kaydı
 
 Bu dosya projede nerede kaldığımızı gösterir. Her çalışma oturumunun sonunda güncellenir.
-Son güncelleme: 9 Kasım 2026
+Son güncelleme: 10 Kasım 2026
 
 ## Proje özeti
 - **Ders:** Unity dersi vize ve final projesi. Ekip 3 kişi, vizeye yaklaşık 2 hafta var.
@@ -61,9 +61,12 @@ Unity menüsündeki **BloodyBullet** başlığı altında şu komutlar var:
 **Dikkat:** Araçlar yeniden çalıştırılınca elle yapılan ayarların üzerine yazar. Yalnızca M_Skeleton materyali ve veri dosyaları korunur.
 
 ## Şu an nerede kaldık
-1. **SG_BloodVignette:** Ekran kenarındaki kan efekti kuruluyor. Rehber [docs/ShaderGraph_BloodVignette.md](docs/ShaderGraph_BloodVignette.md). Unity 6'da "Exposed" kutusu kaldırıldı. Yerine **Scope = Global** ayarı kullanılıyor ve rehber buna göre düzeltildi.
-2. **Kültist'in asası:** Asa eline takılmamıştı. Hata araçta düzeltildi. **BloodyBullet > Build Cultist Prefab** çalıştırılmalı, ardından File > Save Project yapılıp commit atılmalı.
-3. **Model boyları:** Ghoul 2.34 m, Kültist 2.81 m ölçüldü. Oyunda fazla iri görünürlerse ölçekleri küçültülecek.
+Son güncelleme: 10 Kasım 2026 (Çağan)
+- **SG_BloodVignette tamamlandı.** Fullscreen Shader Graph, `M_BloodVignette` materyali ve `PC_Renderer` üzerindeki Full Screen Pass Renderer Feature eklendi. Rehber [docs/ShaderGraph_BloodVignette.md](docs/ShaderGraph_BloodVignette.md).
+- **Kültist'in asası tamamlandı.** Asa artık elinde. `Skeleton_Mage.fbx.meta` içindeki `optimizeBones: 0` ayarı da commit'lendi.
+- **Model boyları kontrol edildi.** Ghoul 2.34 m, Kültist 2.81 m ve ikisi de oyunda iyi görünüyor. Ölçek değişmeyecek.
+- **Şu an yapılan:** Seviye sonu ve kazanma ekranı, kan sunağı ve Build Settings düzeltmesi.
+- **Git LFS notu:** Depoyu yeni çeken herkes `git lfs install` ve ardından `git lfs pull` çalıştırmalı. Aksi halde modeller boş pointer dosyası olarak gelir ve Unity'de görünmez.
 
 ## Sıradaki işler
 - [ ] Bölüm 1 ve 2'yi KayKit mahzen parçalarıyla kurmak. ProBuilder yalnızca taslak için.
