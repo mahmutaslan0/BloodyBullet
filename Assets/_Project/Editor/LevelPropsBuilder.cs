@@ -1,0 +1,203 @@
+using System.Linq;
+using BloodyBullet.Level;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace BloodyBullet.Editor
+{
+    /// <summary>
+    /// Builds gameplay props for levels: the single-use blood altar and the level exit.
+    /// Menu: BloodyBullet > Build Level Props (Altar, Exit)
+    /// Re-running keeps asset GUIDs but overwrites manual edits to the prefabs.
+    /// M_Dungeon (KayKit Dungeon texture) is created once and then kept, like M_Skeleton.
+    /// </summary>
+    public static class LevelPropsBuilder
+    {
+        const string DungeonDir = "Assets/ThirdParty/KayKit_DungeonRemastered/";
+        const string GlowMaterialPath = "Assets/_Project/VFX/Materials/M_VFX_Glow.mat";
+
+        public const string AltarPrefabPath = "Assets/_Project/Prefabs/Prop_BloodAltar.prefab";
+        public const string ExitPrefabPath = "Assets/_Project/Prefabs/Prop_LevelExit.prefab";
+        public const string DungeonMaterialPath = "Assets/_Project/Materials/M_Dungeon.mat";
+
+        static readonly Color BloodLight = new(1f, 0.12f, 0.06f);
+
+        [MenuItem("BloodyBullet/Build Level Props (Altar, Exit)", priority = 22)]
+        public static void Build()
+        {
+            var dungeon = GetOrCreateDungeonMaterial();
+            var glow = AssetDatabase.LoadAssetAtPath<Material>(GlowMaterialPath);
+            if (glow == null) Debug.LogWarning("[BloodyBullet] M_VFX_Glow missing. Run BloodyBullet > Build VFX Prefabs first.");
+
+            Save(BuildAltar(dungeon, glow), AltarPrefabPath);
+            Save(BuildExit(dungeon, glow), ExitPrefabPath);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[BloodyBullet] Level props built: " + AltarPrefabPath + ", " + ExitPrefabPath);
+        }
+
+        // ---------- Blood altar ----------
+
+        static GameObject BuildAltar(Material dungeon, Material glow)
+        {
+            const float pedestalHeight = 1.0f;
+            var root = new GameObject("Prop_BloodAltar");
+
+            var pedestal = Model(DungeonDir + "pillar.fbx", "Pedestal", root.transform, pedestalHeight, dungeon, out var pb);
+            float width = pedestal != null ? Mathf.Max(pb.size.x, pb.size.z) : 0.6f;
+            if (pedestal == null)
+            {
+                var cube = Primitive(PrimitiveType.Cube, "Pedestal", root.transform, dungeon);
+                cube.localPosition = new Vector3(0f, pedestalHeight * 0.5f, 0f);
+                cube.localScale = new Vector3(width, pedestalHeight, width);
+            }
+
+            // A shallow basin of glowing blood on top; wider than a thin pillar so it reads as an altar.
+            float bowlWidth = Mathf.Max(0.6f, width * 1.15f);
+            var bowl = Primitive(PrimitiveType.Sphere, "BloodBowl", root.transform, glow);
+            bowl.localPosition = new Vector3(0f, pedestalHeight + 0.03f, 0f);
+            bowl.localScale = new Vector3(bowlWidth, 0.14f, bowlWidth);
+
+            var light = new GameObject("Glow").AddComponent<Light>();
+            light.transform.SetParent(root.transform, false);
+            light.transform.localPosition = new Vector3(0f, pedestalHeight + 0.5f, 0f);
+            light.type = LightType.Point;
+            light.color = BloodLight;
+            light.range = 4f;
+            light.intensity = 2.5f;
+            light.shadows = LightShadows.None;
+
+            // Solid so the player cannot walk through it; the bake also carves it out of the NavMesh.
+            var col = root.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, (pedestalHeight + 0.1f) * 0.5f, 0f);
+            col.size = new Vector3(bowlWidth, pedestalHeight + 0.1f, bowlWidth);
+
+            var altar = root.AddComponent<BloodAltar>();
+            SetRefs(altar, ("bowl", bowl), ("glowLight", light));
+            return root;
+        }
+
+        // ---------- Level exit ----------
+
+        static GameObject BuildExit(Material dungeon, Material glow)
+        {
+            const float w = 2.6f, h = 3f;
+            var root = new GameObject("Prop_LevelExit");
+
+            var trigger = root.AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            trigger.center = new Vector3(0f, h * 0.5f, 0f);
+            trigger.size = new Vector3(w, h, 1.2f);
+
+            // The portal faces -Z: place the exit with its back against a wall, player approaching from the front.
+            var portal = Primitive(PrimitiveType.Quad, "Portal", root.transform, glow);
+            portal.localPosition = new Vector3(0f, h * 0.5f, 0.55f);
+            portal.localScale = new Vector3(w, h, 1f);
+
+            foreach (float x in new[] { -w * 0.5f - 0.3f, w * 0.5f + 0.3f })
+            {
+                var column = Model(DungeonDir + "column.fbx", x < 0f ? "Column_L" : "Column_R", root.transform, h + 0.3f, dungeon, out _);
+                if (column != null) column.localPosition += new Vector3(x, 0f, 0.55f);
+            }
+
+            var light = new GameObject("Glow").AddComponent<Light>();
+            light.transform.SetParent(root.transform, false);
+            light.transform.localPosition = new Vector3(0f, h * 0.5f, -0.6f);
+            light.type = LightType.Point;
+            light.color = BloodLight;
+            light.range = 6f;
+            light.intensity = 3f;
+            light.shadows = LightShadows.None;
+
+            var exit = root.AddComponent<LevelExit>();
+            SetRefs(exit, ("portal", portal.GetComponent<Renderer>()), ("portalLight", light));
+            return root;
+        }
+
+        // ---------- Assets ----------
+
+        static Material GetOrCreateDungeonMaterial()
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(DungeonMaterialPath);
+            if (mat != null) return mat; // keep team tweaks
+            mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(DungeonDir + "dungeon_texture.png"));
+            mat.SetFloat("_Smoothness", 0.15f);
+            AssetDatabase.CreateAsset(mat, DungeonMaterialPath);
+            return mat;
+        }
+
+        // ---------- Utils ----------
+
+        /// <summary>
+        /// Instantiates a model, scales it uniformly to <paramref name="height"/> and puts its base
+        /// centred on the parent's origin. Returns null (and a warning) if the model is missing.
+        /// </summary>
+        static Transform Model(string path, string name, Transform parent, float height, Material material, out Bounds bounds)
+        {
+            bounds = default;
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (asset == null)
+            {
+                Debug.LogWarning($"[BloodyBullet] {path} missing, using a placeholder. Run 'git lfs pull'?");
+                return null;
+            }
+
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);
+            go.name = name;
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.identity;
+
+            var b = LocalBounds(go, parent);
+            if (b.size.y > 0.001f) go.transform.localScale *= height / b.size.y;
+            b = LocalBounds(go, parent);
+            go.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
+
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+                r.sharedMaterials = Enumerable.Repeat(material, r.sharedMaterials.Length).ToArray();
+            bounds = LocalBounds(go, parent);
+            return go.transform;
+        }
+
+        static Bounds LocalBounds(GameObject go, Transform space)
+        {
+            var renderers = go.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0) return new Bounds(Vector3.zero, Vector3.one);
+            Bounds b = default;
+            bool first = true;
+            foreach (var r in renderers)
+            {
+                var wb = r.bounds;
+                var lb = new Bounds(space.InverseTransformPoint(wb.center), wb.size); // props are built unrotated
+                if (first) { b = lb; first = false; } else b.Encapsulate(lb);
+            }
+            return b;
+        }
+
+        static Transform Primitive(PrimitiveType type, string name, Transform parent, Material material)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            var r = go.GetComponent<Renderer>();
+            if (material != null) r.sharedMaterial = material;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            return go.transform;
+        }
+
+        static void Save(GameObject go, string path)
+        {
+            go.transform.position = Vector3.zero;
+            PrefabUtility.SaveAsPrefabAsset(go, path);
+            Object.DestroyImmediate(go);
+        }
+
+        static void SetRefs(Object target, params (string field, Object value)[] refs)
+        {
+            var so = new SerializedObject(target);
+            foreach (var (field, value) in refs) so.FindProperty(field).objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+}

@@ -18,6 +18,8 @@ Yuvaya birden fazla ses koyarsan kod her seferinde rastgele birini ve hafif fark
 | Flesh Hit | Düşmana isabette | Kenney Impact Sounds "impactSoft" | 2-3 |
 | Surface Hit | Duvara isabette | Kenney Impact Sounds "impactPlank" veya "impactMetal" | 2-3 |
 | Enemy Death | Düşman ölünce, düşmanın yerinde | Kemik kırılması veya çöküş | 2 |
+| Altar Use | Kan sunağı kullanılınca | Derin, ıslak bir yudum ya da gong | 1 |
+| Level Complete | Çıkışa girilince | Kısa, karanlık bir koro veya çan | 1 |
 
 ## Nereden indirilir (ücretsiz)
 - **Kenney Impact Sounds** (CC0): https://kenney.nl/assets/impact-sounds

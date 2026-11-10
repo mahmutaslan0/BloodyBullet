@@ -46,6 +46,9 @@ namespace BloodyBullet.Editor
             var gm = new GameObject("GameManager").AddComponent<GameManager>();
             SetRef(gm, "playerBlood", rig.Blood);
 
+            // Altar sits inside Level so the NavMesh bake carves around it.
+            PlaceProp(LevelPropsBuilder.AltarPrefabPath, level, new Vector3(-12f, 0f, 12f), Quaternion.Euler(0f, 90f, 0f));
+
             var surface = level.gameObject.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
             surface.BuildNavMesh();
@@ -57,12 +60,15 @@ namespace BloodyBullet.Editor
             SpawnEnemies(EnemyPrefabBuilder.GhoulPrefabPath, new Vector3(-8f, 0f, 20f), new Vector3(0f, 0f, 23f), new Vector3(8f, 0f, 20f));
             SpawnEnemies(EnemyPrefabBuilder.CultistPrefabPath, new Vector3(-10f, 0f, 28f), new Vector3(10f, 0f, 28f));
 
+            // Exit against the back wall; sealed until all enemies are dead.
+            PlaceProp(LevelPropsBuilder.ExitPrefabPath, null, new Vector3(0f, 0f, 28.9f), Quaternion.identity);
+
             EditorSceneManager.SaveScene(scene, ScenePath);
             string navPath = ScenePath.Replace(".unity", "_NavMesh.asset");
             AssetDatabase.DeleteAsset(navPath);
             AssetDatabase.CreateAsset(surface.navMeshData, navPath);
             EditorSceneManager.SaveScene(scene, ScenePath);
-            AddToBuildSettings(ScenePath);
+            BuildSettingsSync.Sync();
             Debug.Log($"[BloodyBullet] Greybox scene saved to {ScenePath}. Press Play to test.");
         }
 
@@ -72,7 +78,20 @@ namespace BloodyBullet.Editor
             VFXBuilder.Build();
             EnemyPrefabBuilder.BuildGhoul();
             EnemyPrefabBuilder.BuildCultist();
+            LevelPropsBuilder.Build();
             Build();
+        }
+
+        static void PlaceProp(string prefabPath, Transform parent, Vector3 position, Quaternion rotation)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null)
+            {
+                Debug.LogWarning($"[BloodyBullet] {prefabPath} missing. Run BloodyBullet > Build Level Props first.");
+                return;
+            }
+            var g = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            g.transform.SetPositionAndRotation(position, rotation);
         }
 
         static void SpawnEnemies(string prefabPath, params Vector3[] positions)
@@ -88,14 +107,6 @@ namespace BloodyBullet.Editor
                 var g = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
                 g.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, 180f, 0f));
             }
-        }
-
-        static void AddToBuildSettings(string path)
-        {
-            var scenes = EditorBuildSettings.scenes;
-            foreach (var s in scenes) if (s.path == path) return;
-            var list = new System.Collections.Generic.List<EditorBuildSettingsScene>(scenes) { new(path, true) };
-            EditorBuildSettings.scenes = list.ToArray();
         }
 
         static Transform BuildLevel()
@@ -237,6 +248,10 @@ namespace BloodyBullet.Editor
             var vignette = volumeGo.AddComponent<BloodVignette>();
             SetRef(vignette, "volume", volume);
             SetRef(vignette, "blood", rig.Blood);
+            // Softer URP vignette pulse now that SG_BloodVignette also reacts to low blood.
+            var vso = new SerializedObject(vignette);
+            vso.FindProperty("lowBloodIntensity").floatValue = 0.45f;
+            vso.ApplyModifiedPropertiesWithoutUndo();
 
             // 2D sound effects on the listener
             var audioGo = rig.OutputCamera.gameObject;

@@ -1,4 +1,5 @@
 using BloodyBullet.Core;
+using BloodyBullet.Level;
 using BloodyBullet.Player;
 using BloodyBullet.Weapons;
 using UnityEngine;
@@ -16,9 +17,13 @@ namespace BloodyBullet.UI
         [SerializeField] BloodGun gun;
         [SerializeField] float hitMarkerDuration = 0.12f;
 
+        [SerializeField] float messageDuration = 2.5f;
+
         Texture2D pixel;
-        GUIStyle promptStyle;
+        GUIStyle promptStyle, messageStyle;
         float hitMarkerUntil;
+        string message;
+        float messageUntil;
 
         void Awake()
         {
@@ -28,8 +33,31 @@ namespace BloodyBullet.UI
             pixel = Texture2D.whiteTexture;
         }
 
-        void OnEnable() { if (gun != null) gun.Fired += OnFired; }
-        void OnDisable() { if (gun != null) gun.Fired -= OnFired; }
+        void OnEnable()
+        {
+            if (gun != null) gun.Fired += OnFired;
+            LevelExit.Blocked += OnExitBlocked;
+            LevelExit.Opened += OnExitOpened;
+            BloodAltar.AnyUsed += OnAltarUsed;
+        }
+
+        void OnDisable()
+        {
+            if (gun != null) gun.Fired -= OnFired;
+            LevelExit.Blocked -= OnExitBlocked;
+            LevelExit.Opened -= OnExitOpened;
+            BloodAltar.AnyUsed -= OnAltarUsed;
+        }
+
+        void OnExitBlocked(int remaining) => ShowMessage($"Çıkış mühürlü. Önce {remaining} düşmanı öldür.");
+        void OnExitOpened(LevelExit exit) => ShowMessage("Çıkış açıldı.");
+        void OnAltarUsed(BloodAltar altar) => ShowMessage($"+{altar.BloodAmount:0} KAN");
+
+        void ShowMessage(string text)
+        {
+            message = text;
+            messageUntil = Time.unscaledTime + messageDuration;
+        }
 
         void OnFired(RaycastHit hit, bool didHit)
         {
@@ -63,13 +91,23 @@ namespace BloodyBullet.UI
                 GUI.matrix = matrix;
             }
 
-            if (execute != null && execute.CurrentTarget != null)
+            promptStyle ??= new GUIStyle(GUI.skin.label)
             {
-                promptStyle ??= new GUIStyle(GUI.skin.label)
+                fontSize = 24, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(1f, 0.15f, 0.15f) }
+            };
+            var promptRect = new Rect(0f, cy + 30f, Screen.width, 40f);
+            if (execute != null && execute.CurrentTarget != null)
+                GUI.Label(promptRect, "[E] İNFAZ ET", promptStyle);
+            else if (BloodAltar.Focused != null)
+                GUI.Label(promptRect, BloodAltar.Focused.PlayerIsFull ? "KANIN ZATEN DOLU" : "[E] KAN SUNAĞI", promptStyle);
+
+            if (message != null && Time.unscaledTime < messageUntil)
+            {
+                messageStyle ??= new GUIStyle(GUI.skin.label)
                 {
-                    fontSize = 24, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(1f, 0.15f, 0.15f) }
+                    fontSize = 22, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.95f, 0.85f, 0.85f) }
                 };
-                GUI.Label(new Rect(0f, cy + 30f, Screen.width, 40f), "[E] İNFAZ ET", promptStyle);
+                GUI.Label(new Rect(0f, Screen.height * 0.22f, Screen.width, 40f), message, messageStyle);
             }
         }
 

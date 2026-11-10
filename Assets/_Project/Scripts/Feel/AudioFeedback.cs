@@ -1,5 +1,6 @@
 using BloodyBullet.Core;
 using BloodyBullet.Enemies;
+using BloodyBullet.Level;
 using BloodyBullet.Pickups;
 using BloodyBullet.Player;
 using BloodyBullet.Weapons;
@@ -29,6 +30,10 @@ namespace BloodyBullet.Feel
         [SerializeField] AudioClip[] orbCollect;
         [SerializeField] AudioClip[] heartbeat;
 
+        [Header("Level")]
+        [SerializeField] AudioClip[] altarUse;
+        [SerializeField] AudioClip[] levelComplete;
+
         [Header("Impacts")]
         [SerializeField] AudioClip[] fleshHit;
         [SerializeField] AudioClip[] surfaceHit;
@@ -52,6 +57,8 @@ namespace BloodyBullet.Feel
             if (vignette != null) vignette.Beat += OnBeat;
             BloodOrb.Collected += OnOrb;
             EnemyHealth.AnyDied += OnEnemyDied;
+            BloodAltar.AnyUsed += OnAltarUsed;
+            LevelExit.Reached += OnLevelComplete;
         }
 
         void OnDisable()
@@ -62,7 +69,12 @@ namespace BloodyBullet.Feel
             if (vignette != null) vignette.Beat -= OnBeat;
             BloodOrb.Collected -= OnOrb;
             EnemyHealth.AnyDied -= OnEnemyDied;
+            BloodAltar.AnyUsed -= OnAltarUsed;
+            LevelExit.Reached -= OnLevelComplete;
         }
+
+        void OnAltarUsed(BloodAltar altar) => Play(altarUse);
+        void OnLevelComplete(LevelExit exit) => Play(levelComplete);
 
         void OnFired(RaycastHit hit, bool didHit)
         {

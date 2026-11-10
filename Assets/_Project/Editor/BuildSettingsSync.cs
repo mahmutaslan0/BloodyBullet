@@ -1,0 +1,39 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+
+namespace BloodyBullet.Editor
+{
+    /// <summary>
+    /// Keeps Build Settings equal to the game's scene list, in play order.
+    /// The first scene is what a build opens with; GameManager moves to the next one on level complete.
+    /// Menu: BloodyBullet > Sync Build Settings (scene builders also call it).
+    /// </summary>
+    public static class BuildSettingsSync
+    {
+        /// <summary>Play order. Add Bolum_1 and Bolum_2 here when they exist (and later the menu scene first).</summary>
+        public static readonly string[] Scenes =
+        {
+            "Assets/_Project/Scenes/Greybox_Test.unity",
+        };
+
+        [MenuItem("BloodyBullet/Sync Build Settings", priority = 40)]
+        public static void Sync()
+        {
+            var list = new List<EditorBuildSettingsScene>();
+            foreach (var path in Scenes)
+            {
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(path) != null) list.Add(new EditorBuildSettingsScene(path, true));
+                else Debug.LogWarning($"[BloodyBullet] Scene {path} not found, skipped in Build Settings.");
+            }
+
+            var removed = EditorBuildSettings.scenes.Select(s => s.path).Where(p => !Scenes.Contains(p)).ToArray();
+            EditorBuildSettings.scenes = list.ToArray();
+            AssetDatabase.SaveAssets();
+
+            Debug.Log("[BloodyBullet] Build Settings: " + string.Join(" > ", list.Select(s => System.IO.Path.GetFileNameWithoutExtension(s.path))) +
+                      (removed.Length > 0 ? "   (removed: " + string.Join(", ", removed) + ")" : ""));
+        }
+    }
+}

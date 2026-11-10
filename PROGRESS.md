@@ -56,23 +56,33 @@ Unity menüsündeki **BloodyBullet** başlığı altında şu komutlar var:
 - **Build All (VFX, Enemies, Scene):** Her şeyi baştan kurar.
 - **Build VFX Prefabs:** Particle prefab'larını ve materyallerini üretir.
 - **Build Ghoul Prefab** ve **Build Cultist Prefab:** Düşman prefab'larını üretir.
-- **Build Greybox Test Scene:** Test sahnesini kurar, NavMesh'i hazırlar ve sahneyi Build Settings'e ekler.
+- **Build Level Props (Altar, Exit):** `Prop_BloodAltar` ve `Prop_LevelExit` prefab'larını ve `M_Dungeon` materyalini üretir.
+- **Build Greybox Test Scene:** Test sahnesini kurar, sunak ve çıkışı yerleştirir, NavMesh'i hazırlar ve Build Settings'i senkronlar.
+- **Sync Build Settings:** Build Settings'i `BuildSettingsSync.Scenes` listesine eşitler. Listedeki ilk sahne oyunun açılış sahnesidir. Yeni bölüm sahneleri bu listeye oynanış sırasıyla eklenmeli.
 
-**Dikkat:** Araçlar yeniden çalıştırılınca elle yapılan ayarların üzerine yazar. Yalnızca M_Skeleton materyali ve veri dosyaları korunur.
+**Dikkat:** Araçlar yeniden çalıştırılınca elle yapılan ayarların üzerine yazar. Yalnızca M_Skeleton ve M_Dungeon materyalleri ve veri dosyaları korunur.
+
+### 6. Bölüm akışı
+- **Çıkış (`LevelExit`):** Tetikleyici alanıdır. Varsayılan olarak bölümdeki tüm gerçek düşmanlar ölene kadar mühürlü kalır. Eğitim mankenleri sayılmaz. Mühürlüyken portal sönük görünür ve oyuncu yaklaşınca "Önce N düşmanı öldür" yazısı çıkar.
+- **Bölüm sonu:** Çıkışa girilince "BÖLÜM TAMAMLANDI" ekranı çıkar ve süreyle öldürülen düşman sayısını gösterir. Enter sonraki sahneye geçer. Son sahnedeysen ilk sahneye döner. R bölümü tekrarlar.
+- **Kan sunağı (`BloodAltar`):** Tek kullanımlıktır. Oyuncu yakına gelip sunağa bakınca E ile +60 kan alır. Kan doluysa kullanılamaz, böylece boşa harcanmaz. Yakında infaz edilebilir bir düşman varsa E infaz eder.
+- **Ses yuvaları:** Altar Use ve Level Complete yuvaları eklendi, ikisi de şimdilik boş.
 
 ## Şu an nerede kaldık
 Son güncelleme: 10 Kasım 2026 (Çağan)
 - **SG_BloodVignette tamamlandı.** Fullscreen Shader Graph, `M_BloodVignette` materyali ve `PC_Renderer` üzerindeki Full Screen Pass Renderer Feature eklendi. Rehber [docs/ShaderGraph_BloodVignette.md](docs/ShaderGraph_BloodVignette.md).
 - **Kültist'in asası tamamlandı.** Asa artık elinde. `Skeleton_Mage.fbx.meta` içindeki `optimizeBones: 0` ayarı da commit'lendi.
 - **Model boyları kontrol edildi.** Ghoul 2.34 m, Kültist 2.81 m ve ikisi de oyunda iyi görünüyor. Ölçek değişmeyecek.
-- **Şu an yapılan:** Seviye sonu ve kazanma ekranı, kan sunağı ve Build Settings düzeltmesi.
+- **Bölüm akışı tamamlandı ve test edildi (bkz. bölüm 6).** Seviye sonu ve kazanma ekranı, kan sunağı ve Build Settings düzeltmesi bitti. Greybox sahnesine sunak ve çıkış yerleştirildi. Oynanış testinde sorun görülmedi. `SampleScene` Build Settings'ten çıkarıldı.
+- **Sıradaki büyük iş:** Bölüm 1 ve 2.
 - **Git LFS notu:** Depoyu yeni çeken herkes `git lfs install` ve ardından `git lfs pull` çalıştırmalı. Aksi halde modeller boş pointer dosyası olarak gelir ve Unity'de görünmez.
 
 ## Sıradaki işler
 - [ ] Bölüm 1 ve 2'yi KayKit mahzen parçalarıyla kurmak. ProBuilder yalnızca taslak için.
 - [ ] IMGUI ekranı yerine gerçek bir HUD yapmak.
-- [ ] Seviye sonu ve kazanma ekranı eklemek.
-- [ ] Kan sunaklarını eklemek: tek kullanımlık kan doldurma noktaları.
+- [x] Seviye sonu ve kazanma ekranı eklemek. Ekran şimdilik IMGUI, gerçek HUD ile birlikte yenilenecek.
+- [x] Kan sunaklarını eklemek: tek kullanımlık kan doldurma noktaları.
+- [ ] Bölüm sahneleri hazır olunca `BuildSettingsSync.Scenes` listesine eklemek ve `Greybox_Test`'i listeden çıkarmak.
 - [ ] Sesleri indirip yerleştirmek ve CREDITS'e yazmak.
 - [ ] SG_BloodWeapon: silahın üzerinde akan kan efekti.
 - [ ] Silah modeli bulmak. Şu an yerine geçici olarak iskeletin arbaleti duruyor.
