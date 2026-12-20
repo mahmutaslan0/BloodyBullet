@@ -27,6 +27,9 @@ namespace BloodyBullet.Enemies
         static readonly int ExecuteGlowId = Shader.PropertyToID("_ExecuteGlow");
         static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
+        /// <summary>0 = solid, 1 = invisible. Uses the dissolve effect; executable enemies are always visible.</summary>
+        public float Fade { get; set; }
+
         EnemyHealth health;
         Renderer[] renderers;
         MaterialPropertyBlock block;
@@ -51,7 +54,7 @@ namespace BloodyBullet.Enemies
         {
             flash = Mathf.MoveTowards(flash, 0f, Time.deltaTime / flashDuration);
             float glow = health.IsExecutable ? 0.5f + 0.5f * Mathf.Sin(Time.time * glowPulseSpeed) : 0f;
-            float dissolve = deathTime < 0f ? 0f : Mathf.Clamp01((Time.time - deathTime - dissolveDelay) / dissolveDuration);
+            float dissolve = deathTime < 0f ? (health.IsExecutable ? 0f : Fade) : Mathf.Clamp01((Time.time - deathTime - dissolveDelay) / dissolveDuration);
 
             foreach (var r in renderers)
             {

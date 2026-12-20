@@ -31,6 +31,9 @@ namespace BloodyBullet.Enemies
 
         public State CurrentState => state;
 
+        /// <summary>Heavy enemies override this and keep coming when shot.</summary>
+        protected virtual bool Staggers => true;
+
         protected virtual void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
@@ -116,8 +119,8 @@ namespace BloodyBullet.Enemies
         void OnDamaged(float amount, Vector3 point, Vector3 normal)
         {
             if (health.IsDead) return;
-            if (animator != null) animator.SetTrigger(HitId);
-            if (state != State.Attack) Enter(State.Stunned, force: true);
+            if (Staggers && animator != null) animator.SetTrigger(HitId);
+            if (state != State.Attack) Enter(Staggers ? State.Stunned : State.Chase, force: Staggers);
         }
 
         void OnDied()

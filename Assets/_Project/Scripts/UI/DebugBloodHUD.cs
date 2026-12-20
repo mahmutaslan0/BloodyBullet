@@ -1,6 +1,6 @@
 using BloodyBullet.Core;
+using BloodyBullet.Enemies;
 using BloodyBullet.Level;
-using BloodyBullet.Pickups;
 using BloodyBullet.Player;
 using BloodyBullet.Weapons;
 using UnityEngine;
@@ -38,7 +38,7 @@ namespace BloodyBullet.UI
             LevelExit.Blocked += OnExitBlocked;
             LevelExit.Opened += OnExitOpened;
             BloodAltar.AnyUsed += OnAltarUsed;
-            Pickup.Collected += ShowMessage;
+            PlayerTrigger.Message += ShowMessage;
         }
 
         void OnDisable()
@@ -47,7 +47,7 @@ namespace BloodyBullet.UI
             LevelExit.Blocked -= OnExitBlocked;
             LevelExit.Opened -= OnExitOpened;
             BloodAltar.AnyUsed -= OnAltarUsed;
-            Pickup.Collected -= ShowMessage;
+            PlayerTrigger.Message -= ShowMessage;
         }
 
         void OnExitBlocked(int remaining) => ShowMessage($"Çıkış mühürlü. Önce {remaining} düşmanı öldür.");
@@ -75,6 +75,14 @@ namespace BloodyBullet.UI
             DrawRect(back, new Color(0f, 0f, 0f, 0.6f));
             DrawRect(new Rect(back.x + 2f, back.y + 2f, (w - 4f) * blood.Normalized, h - 4f), new Color(0.7f, 0.02f, 0.05f));
             GUI.Label(new Rect(back.x + 8f, back.y + 2f, w, h), $"KAN {blood.Current:0}");
+
+            if (BossAI.Active != null)
+            {
+                var bar = new Rect(Screen.width * 0.25f, 30f, Screen.width * 0.5f, 18f);
+                DrawRect(bar, new Color(0f, 0f, 0f, 0.6f));
+                DrawRect(new Rect(bar.x, bar.y, bar.width * BossAI.Active.Health, bar.height), new Color(0.6f, 0f, 0.1f));
+                GUI.Label(new Rect(bar.x, bar.yMax, bar.width, h), "BAŞ KÜLTİST");
+            }
 
             float cx = Screen.width * 0.5f, cy = Screen.height * 0.5f;
             DrawRect(new Rect(cx - 1f, cy - 8f, 2f, 16f), Color.white);

@@ -12,7 +12,7 @@ namespace BloodyBullet.Editor
 {
     /// <summary>
     /// Builds enemy prefabs from KayKit Skeletons models and the shared Rig_Medium animations.
-    /// Menu: BloodyBullet > Build Ghoul Prefab / Build Cultist Prefab
+    /// Menu: BloodyBullet > Build Enemy Prefabs. A new enemy = one entry in Specs.
     /// Enemy data assets are only filled with defaults when first created, so tuning is kept.
     /// </summary>
     public static class EnemyPrefabBuilder
@@ -22,73 +22,68 @@ namespace BloodyBullet.Editor
         static readonly string[] AnimFiles = { SkelDir + "Rig_Medium_General.fbx", SkelDir + "Rig_Medium_MovementBasic.fbx" };
         static readonly string[] LoopingClips = { "Idle_A", "Idle_B", "Walking_A", "Walking_B", "Walking_C", "Running_A", "Running_B" };
 
-        public const string GhoulPrefabPath = "Assets/_Project/Prefabs/Enemy_Ghoul.prefab";
-        public const string CultistPrefabPath = "Assets/_Project/Prefabs/Enemy_Cultist.prefab";
+        public static string PrefabPath(string enemy) => $"Assets/_Project/Prefabs/Enemy_{enemy}.prefab";
         const string ControllerPath = "Assets/_Project/Data/AC_Skeleton.controller";
         const string OldControllerPath = "Assets/_Project/Data/AC_Ghoul.controller";
         const string MaterialPath = "Assets/_Project/Materials/M_Skeleton.mat";
 
-        [MenuItem("BloodyBullet/Build Ghoul Prefab", priority = 20)]
-        public static void BuildGhoul() => BuildEnemy(new EnemySpec
+        static readonly EnemySpec[] Specs =
         {
-            Name = "Enemy_Ghoul",
-            ModelPath = SkelDir + "Skeleton_Minion.fbx",
-            PrefabPath = GhoulPrefabPath,
-            DataPath = "Assets/_Project/Data/ED_Ghoul.asset",
-            Brain = typeof(MeleeEnemyAI),
-            MaxHealth = 100f,
-            OrbCount = 3,
-        });
-
-        [MenuItem("BloodyBullet/Build Cultist Prefab", priority = 21)]
-        public static void BuildCultist() => BuildEnemy(new EnemySpec
-        {
-            Name = "Enemy_Cultist",
-            ModelPath = SkelDir + "Skeleton_Mage.fbx",
-            PropPath = SkelDir + "Skeleton_Staff.fbx",
-            PrefabPath = CultistPrefabPath,
-            DataPath = "Assets/_Project/Data/ED_Cultist.asset",
-            Brain = typeof(RangedEnemyAI),
-            MaxHealth = 70f,
-            OrbCount = 4,
-            InitData = d =>
+            new() { Name = "Ghoul", Model = "Skeleton_Minion", Brain = typeof(MeleeEnemyAI), MaxHealth = 100f, OrbCount = 3 },
+            new()
             {
-                d.moveSpeed = 2.8f;
-                d.detectRange = 22f;
-                d.attackCooldown = 2.2f;
-                d.projectileSpeed = 9f;
-                d.projectileDamage = 12f;
-                d.minRange = 6f;
-                d.preferredRange = 13f;
-                d.castWindup = 0.45f;
-                d.aimLead = 0.5f;
+                Name = "Cultist", Model = "Skeleton_Mage", Prop = "Skeleton_Staff", Brain = typeof(RangedEnemyAI), MaxHealth = 70f, OrbCount = 4,
+                InitData = d => { d.moveSpeed = 2.8f; d.detectRange = 22f; d.attackCooldown = 2.2f; d.preferredRange = 13f; },
             },
-        });
+            new()
+            {
+                Name = "Knight", Model = "Skeleton_Warrior", Prop = "Skeleton_Axe", Offhand = "Skeleton_Shield_Large_A", Brain = typeof(KnightAI), MaxHealth = 220f, OrbCount = 6,
+                InitData = d => { d.moveSpeed = 2.4f; d.detectRange = 18f; d.attackRange = 2.3f; d.attackDamage = 25f; d.attackCooldown = 2f; d.attackHitDelay = 0.65f; },
+            },
+            new()
+            {
+                Name = "Shadow", Model = "Skeleton_Rogue", Prop = "Skeleton_Blade", Material = "Assets/_Project/Materials/M_Shadow.mat", Brain = typeof(ShadowAI), MaxHealth = 60f, OrbCount = 3,
+                InitData = d => { d.moveSpeed = 5.2f; d.detectRange = 14f; d.attackDamage = 8f; d.attackCooldown = 1.1f; d.attackHitDelay = 0.3f; },
+            },
+            new()
+            {
+                Name = "Boss", Model = "Skeleton_Mage", Prop = "Skeleton_Staff", Scale = 1.25f, Brain = typeof(BossAI), MaxHealth = 900f, ExecuteThreshold = 0.1f, OrbCount = 12,
+                InitData = d => { d.moveSpeed = 2.6f; d.detectRange = 28f; d.attackCooldown = 2f; d.projectileSpeed = 11f; d.projectileDamage = 14f; d.minRange = 0f; d.preferredRange = 14f; d.aimLead = 0.3f; },
+            },
+        };
+
+        [MenuItem("BloodyBullet/Build Enemy Prefabs", priority = 20)]
+        public static void Build()
+        {
+            foreach (var spec in Specs) BuildEnemy(spec);
+        }
 
         class EnemySpec
         {
-            public string Name, ModelPath, PropPath, PrefabPath, DataPath;
+            public string Name, Model, Prop, Offhand, Material;
             public Type Brain;
-            public float MaxHealth;
+            public float MaxHealth, ExecuteThreshold = 0.3f, Scale = 1f;
             public int OrbCount;
             public Action<EnemyData> InitData;
         }
 
         static void BuildEnemy(EnemySpec spec)
         {
-            ConfigureModelImport(spec.ModelPath);
+            string modelPath = $"{SkelDir}{spec.Model}.fbx";
+            ConfigureModelImport(modelPath);
             ConfigureAnimationImports();
 
             var controller = GetOrBuildController();
-            var material = GetOrCreateMaterial();
+            var material = spec.Material != null ? AssetDatabase.LoadAssetAtPath<Material>(spec.Material) : GetOrCreateMaterial();
             var data = GetOrCreateData(spec);
 
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>(spec.ModelPath);
-            if (model == null) { Debug.LogError($"[BloodyBullet] Model not found at {spec.ModelPath}"); return; }
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (model == null) { Debug.LogError($"[BloodyBullet] Model not found at {modelPath}"); return; }
 
-            var root = new GameObject(spec.Name);
+            var root = new GameObject("Enemy_" + spec.Name);
             var visual = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
             visual.name = "Model";
+            visual.transform.localScale *= spec.Scale;
 
             if (!visual.TryGetComponent(out Animator animator)) animator = visual.AddComponent<Animator>();
             animator.runtimeAnimatorController = controller;
@@ -98,17 +93,8 @@ namespace BloodyBullet.Editor
             Bounds b = CalculateBounds(visual); // measure before attaching props
             float height = Mathf.Max(1f, b.size.y);
 
-            Transform hand = FindDeep(visual.transform, "handslot.r") ?? FindDeep(visual.transform, "hand.r");
-            if (!string.IsNullOrEmpty(spec.PropPath) && hand != null)
-            {
-                var propAsset = AssetDatabase.LoadAssetAtPath<GameObject>(spec.PropPath);
-                if (propAsset != null)
-                {
-                    var prop = (GameObject)PrefabUtility.InstantiatePrefab(propAsset, hand);
-                    prop.transform.localPosition = Vector3.zero;
-                    prop.transform.localRotation = Quaternion.identity;
-                }
-            }
+            Hold(visual.transform, "handslot.r", spec.Prop);
+            Hold(visual.transform, "handslot.l", spec.Offhand);
 
             foreach (var r in visual.GetComponentsInChildren<Renderer>())
                 r.sharedMaterials = Enumerable.Repeat(material, r.sharedMaterials.Length).ToArray();
@@ -123,14 +109,14 @@ namespace BloodyBullet.Editor
             agent.radius = capsule.radius;
             agent.angularSpeed = 540f;
             agent.acceleration = 20f;
-            agent.stoppingDistance = spec.Brain == typeof(MeleeEnemyAI) ? 1.2f : 0.5f;
+            agent.stoppingDistance = typeof(MeleeEnemyAI).IsAssignableFrom(spec.Brain) ? 1.2f : 0.5f;
 
             var eye = new GameObject("Eye").transform;
             eye.SetParent(root.transform, false);
             eye.localPosition = new Vector3(0f, height * 0.85f, 0f);
 
             var health = root.AddComponent<EnemyHealth>();
-            SetFields(health, ("maxHealth", spec.MaxHealth));
+            SetFields(health, ("maxHealth", spec.MaxHealth), ("executeThreshold", spec.ExecuteThreshold));
 
             var brain = (EnemyBrain)root.AddComponent(spec.Brain);
             SetRefs(brain, ("data", data), ("animator", animator), ("eye", eye));
@@ -141,6 +127,8 @@ namespace BloodyBullet.Editor
                 cast.localPosition = new Vector3(0.3f, height * 0.7f, 0.5f);
                 SetRefs(brain, ("castPoint", cast));
             }
+
+            if (brain is BossAI) SetRefs(brain, ("minionPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath("Ghoul"))));
 
             root.AddComponent<EnemyVisuals>();
 
@@ -153,10 +141,15 @@ namespace BloodyBullet.Editor
             dso.FindProperty("spawnOffset").vector3Value = new Vector3(0f, height * 0.6f, 0f);
             dso.ApplyModifiedPropertiesWithoutUndo();
 
-            PrefabUtility.SaveAsPrefabAsset(root, spec.PrefabPath);
+            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(spec.Name));
             Object.DestroyImmediate(root);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[BloodyBullet] {spec.Name} saved to {spec.PrefabPath} (height {height:0.00}m, hand {(hand != null ? hand.name : "not found")}).");
+            Debug.Log($"[BloodyBullet] {spec.Name} saved to {PrefabPath(spec.Name)} (height {height:0.00}m).");
+        }
+
+        static void Hold(Transform model, string slot, string prop)
+        {
+            if (prop != null) PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{SkelDir}{prop}.fbx"), FindDeep(model, slot));
         }
 
         // ---------- Import settings ----------
@@ -300,14 +293,14 @@ namespace BloodyBullet.Editor
 
         static EnemyData GetOrCreateData(EnemySpec spec)
         {
-            var data = AssetDatabase.LoadAssetAtPath<EnemyData>(spec.DataPath);
+            var data = AssetDatabase.LoadAssetAtPath<EnemyData>($"Assets/_Project/Data/ED_{spec.Name}.asset");
             if (data == null)
             {
                 data = ScriptableObject.CreateInstance<EnemyData>();
                 spec.InitData?.Invoke(data);
-                AssetDatabase.CreateAsset(data, spec.DataPath);
+                AssetDatabase.CreateAsset(data, $"Assets/_Project/Data/ED_{spec.Name}.asset");
             }
-            if (spec.Brain == typeof(RangedEnemyAI) && data.projectilePrefab == null)
+            if (typeof(RangedEnemyAI).IsAssignableFrom(spec.Brain) && data.projectilePrefab == null)
             {
                 data.projectilePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.ProjectilePath);
                 EditorUtility.SetDirty(data);

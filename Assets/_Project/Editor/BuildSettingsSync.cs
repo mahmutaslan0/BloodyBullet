@@ -12,10 +12,12 @@ namespace BloodyBullet.Editor
     /// </summary>
     public static class BuildSettingsSync
     {
-        /// <summary>Play order. Add Bolum_1 and Bolum_2 here when they exist (and later the menu scene first).</summary>
+        /// <summary>Play order. Add new levels here (and later the menu scene first). Greybox_Test stays editor-only.</summary>
         public static readonly string[] Scenes =
         {
-            "Assets/_Project/Scenes/Greybox_Test.unity",
+            "Assets/_Project/Scenes/Bolum_1.unity",
+            "Assets/_Project/Scenes/Bolum_2.unity",
+            "Assets/_Project/Scenes/Bolum_3.unity",
         };
 
         [MenuItem("BloodyBullet/Sync Build Settings", priority = 40)]

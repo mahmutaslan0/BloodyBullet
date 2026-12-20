@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e4285cc974447d7bd4bd90b98626ef5, type: 3}
+  m_Name: ED_Boss
+  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Enemies.EnemyData
+  moveSpeed: 2.6
+  detectRange: 28
+  attackCooldown: 2
+  attackRange: 1.8
+  attackDamage: 10
+  attackHitDelay: 0.4
+  projectilePrefab: {fileID: 7077514491988392789, guid: 09d79978eed34bd4cb3b1a1d7da3d4c2, type: 3}
+  projectileSpeed: 11
+  projectileDamage: 14
+  minRange: 0
+  preferredRange: 14
+  castWindup: 0.45
+  aimLead: 0.3
+  hitStunDuration: 0.25
+  corpseLifetime: 2.5

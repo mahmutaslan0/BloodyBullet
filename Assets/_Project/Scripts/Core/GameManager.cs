@@ -103,7 +103,7 @@ namespace BloodyBullet.Core
             else
             {
                 int min = (int)(completeTime / 60f), sec = (int)(completeTime % 60f);
-                string next = HasNextLevel ? "Sonraki bölüm için Enter" : "Demo bitti. Baştan başlamak için Enter";
+                string next = HasNextLevel ? "Sonraki bölüm için Enter" : "Oyun bitti, kazandın! Baştan başlamak için Enter";
                 text = $"BÖLÜM TAMAMLANDI\n<size=24><color=#d9c8c8>Süre {min}:{sec:00}    Öldürülen {kills}</color></size>" +
                        $"\n<size=22>{next}    Tekrar oynamak için R</size>";
             }

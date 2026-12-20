@@ -72,7 +72,10 @@ namespace BloodyBullet.Enemies
                 agent.SetDestination(hit.position);
         }
 
-        void Fire()
+        protected virtual void Fire() => Launch(0f);
+
+        /// <summary>Throws one bolt, turned <paramref name="yaw"/> degrees away from the player.</summary>
+        protected void Launch(float yaw)
         {
             if (data.projectilePrefab == null) return;
 
@@ -83,7 +86,7 @@ namespace BloodyBullet.Enemies
                 aim += cc.velocity * (travelTime * data.aimLead);
             }
 
-            var rot = Quaternion.LookRotation(aim - castPoint.position);
+            var rot = Quaternion.Euler(0f, yaw, 0f) * Quaternion.LookRotation(aim - castPoint.position);
             var go = Instantiate(data.projectilePrefab, castPoint.position, rot);
             if (go.TryGetComponent(out Projectile proj))
                 proj.Launch(data.projectileSpeed, data.projectileDamage, gameObject);

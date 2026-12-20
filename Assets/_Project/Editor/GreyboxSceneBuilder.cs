@@ -23,79 +23,86 @@ namespace BloodyBullet.Editor
         const string ScenePath = "Assets/_Project/Scenes/Greybox_Test.unity";
         const string ProfilePath = "Assets/_Project/Data/VP_Game.asset";
         // Placeholder viewmodels from KayKit Skeletons; swap for other credited weapon models any time.
-        const string PistolModel = "Assets/ThirdParty/KayKit_Skeletons/Skeleton_Crossbow.fbx";
+        public const string RepeaterMaterial = "Assets/_Project/Materials/M_Repeater.mat";
+        public const string PistolModel = "Assets/ThirdParty/KayKit_Skeletons/Skeleton_Crossbow.fbx";
         public const string ShotgunModel = "Assets/ThirdParty/KayKit_Skeletons/Skeleton_Quiver.fbx";
 
         [MenuItem("BloodyBullet/Build Greybox Test Scene")]
-        public static void Build()
+        public static void Build() => BuildScene(ScenePath, Vector3.up, 1, BuildLevel, Populate);
+
+        static void Populate()
+        {
+            // Two dummies near the start for shooting practice, enemies further in.
+            CreateDummy(new Vector3(-6f, 0f, 6f));
+            CreateDummy(new Vector3(8f, 0f, 4f));
+            PlaceProp(LevelPropsBuilder.ShotgunPickupPath, null, new Vector3(3f, 0.9f, 3f), Quaternion.identity);
+            PlaceProp(LevelPropsBuilder.BarrelPath, null, new Vector3(2f, 0f, 21f), Quaternion.identity);
+            SpawnEnemies("Ghoul", new Vector3(-8f, 0f, 20f), new Vector3(0f, 0f, 23f), new Vector3(8f, 0f, 20f));
+            SpawnEnemies("Cultist", new Vector3(-10f, 0f, 28f), new Vector3(10f, 0f, 28f));
+            PlaceProp(LevelPropsBuilder.ExitPrefabPath, null, new Vector3(0f, 0f, 28.9f), Quaternion.identity);
+        }
+
+        /// <summary>
+        /// Shared by every level: player (with the first <paramref name="weapons"/> weapons), HUD, feedback and NavMesh. The level only supplies its static
+        /// geometry (baked) and then what stands on the NavMesh (enemies, doors, pickups).
+        /// </summary>
+        internal static void BuildScene(string path, Vector3 spawn, int weapons, System.Func<Transform> buildLevel, System.Action populate)
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-            var defaultCam = GameObject.Find("Main Camera");
-            if (defaultCam != null) Object.DestroyImmediate(defaultCam); // the player brings its own camera
+            Object.DestroyImmediate(GameObject.Find("Main Camera")); // the player brings its own camera
 
-            var level = BuildLevel();
-            var rig = BuildPlayer();
+            var level = buildLevel();
+            var rig = BuildPlayer(spawn, weapons);
             BuildFeedback(rig);
 
             var hud = new GameObject("HUD").AddComponent<DebugBloodHUD>();
             SetRef(hud, "blood", rig.Blood);
             SetRef(hud, "execute", rig.Execute);
-            var gm = new GameObject("GameManager").AddComponent<GameManager>();
-            SetRef(gm, "playerBlood", rig.Blood);
-
-            // Altar sits inside Level so the NavMesh bake carves around it.
-            PlaceProp(LevelPropsBuilder.AltarPrefabPath, level, new Vector3(-12f, 0f, 12f), Quaternion.Euler(0f, 90f, 0f));
+            SetRef(new GameObject("GameManager").AddComponent<GameManager>(), "playerBlood", rig.Blood);
 
             var surface = level.gameObject.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
+            surface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
             surface.BuildNavMesh();
-            surface.navMeshData.name = "Greybox_NavMesh";
+            populate();
 
-            // Two dummies near the start for shooting practice, enemies further in.
-            CreateDummy(new Vector3(-6f, 0f, 6f));
-            CreateDummy(new Vector3(8f, 0f, 4f));
-            PlaceProp(LevelPropsBuilder.ShotgunPickupPath, null, new Vector3(3f, 0.9f, 3f), Quaternion.identity);
-            SpawnEnemies(EnemyPrefabBuilder.GhoulPrefabPath, new Vector3(-8f, 0f, 20f), new Vector3(0f, 0f, 23f), new Vector3(8f, 0f, 20f));
-            SpawnEnemies(EnemyPrefabBuilder.CultistPrefabPath, new Vector3(-10f, 0f, 28f), new Vector3(10f, 0f, 28f));
-
-            // Exit against the back wall; sealed until all enemies are dead.
-            PlaceProp(LevelPropsBuilder.ExitPrefabPath, null, new Vector3(0f, 0f, 28.9f), Quaternion.identity);
-
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            string navPath = ScenePath.Replace(".unity", "_NavMesh.asset");
+            EditorSceneManager.SaveScene(scene, path);
+            string navPath = path.Replace(".unity", "_NavMesh.asset");
             AssetDatabase.DeleteAsset(navPath);
             AssetDatabase.CreateAsset(surface.navMeshData, navPath);
-            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorSceneManager.SaveScene(scene, path);
             BuildSettingsSync.Sync();
-            Debug.Log($"[BloodyBullet] Greybox scene saved to {ScenePath}. Press Play to test.");
+            Debug.Log($"[BloodyBullet] Scene saved to {path}. Press Play to test.");
         }
 
         [MenuItem("BloodyBullet/Build All (VFX, Enemies, Scene)", priority = 0)]
         public static void BuildAll()
         {
             VFXBuilder.Build();
-            EnemyPrefabBuilder.BuildGhoul();
-            EnemyPrefabBuilder.BuildCultist();
+            EnemyPrefabBuilder.Build();
             LevelPropsBuilder.Build();
             Build();
+            LevelBuilder.BuildAll();
         }
 
-        static void PlaceProp(string prefabPath, Transform parent, Vector3 position, Quaternion rotation)
+        internal static GameObject PlaceProp(string prefabPath, Transform parent, Vector3 position, Quaternion rotation)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
             if (prefab == null)
             {
                 Debug.LogWarning($"[BloodyBullet] {prefabPath} missing. Run BloodyBullet > Build Level Props first.");
-                return;
+                return null;
             }
             var g = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
             g.transform.SetPositionAndRotation(position, rotation);
+            return g;
         }
 
-        static void SpawnEnemies(string prefabPath, params Vector3[] positions)
+        internal static void SpawnEnemies(string enemy, params Vector3[] positions)
         {
+            string prefabPath = EnemyPrefabBuilder.PrefabPath(enemy);
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
             if (prefab == null)
             {
@@ -122,6 +129,7 @@ namespace BloodyBullet.Editor
             Box("Cover_C", level, new Vector3(-7f, 0.75f, 25f), new Vector3(3f, 1.5f, 1f));
             Box("Cover_D", level, new Vector3(7f, 0.75f, 25f), new Vector3(3f, 1.5f, 1f));
 
+            PlaceProp(LevelPropsBuilder.AltarPrefabPath, level, new Vector3(-12f, 0f, 12f), Quaternion.Euler(0f, 90f, 0f));
             var crate = Box("PhysicsCrate", level, new Vector3(2f, 0.5f, 4f), Vector3.one);
             crate.gameObject.AddComponent<Rigidbody>().mass = 2f;
             crate.gameObject.isStatic = false;
@@ -139,11 +147,11 @@ namespace BloodyBullet.Editor
             public Camera OutputCamera;
         }
 
-        static PlayerRig BuildPlayer()
+        static PlayerRig BuildPlayer(Vector3 spawn, int ownedWeapons)
         {
             var rig = new PlayerRig();
             var player = rig.Root = new GameObject("Player");
-            player.transform.position = new Vector3(0f, 1f, 0f);
+            player.transform.position = spawn;
             var cc = player.AddComponent<CharacterController>();
             cc.height = 1.8f;
             cc.radius = 0.35f;
@@ -168,6 +176,8 @@ namespace BloodyBullet.Editor
             var cam = rig.OutputCamera = camGo.AddComponent<Camera>();
             cam.nearClipPlane = 0.03f;
             cam.fieldOfView = 75f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
             camGo.AddComponent<AudioListener>();
             camGo.AddComponent<CinemachineBrain>();
             cam.GetUniversalAdditionalCameraData().renderPostProcessing = true; // bloom makes HDR blood glow
@@ -182,14 +192,20 @@ namespace BloodyBullet.Editor
             var feel = holder.gameObject.AddComponent<WeaponFeel>();
             SetRef(feel, "controller", controller);
 
-            var pistol = AddWeapon<BloodGun>(rig, pivotGo.transform, holder, "WD_BloodPistol", PistolModel, 0.6f, 0f);
-            pistol.Owned = true;
-            var shotgun = AddWeapon<BloodShotgun>(rig, pivotGo.transform, holder, "WD_BloodShotgun", ShotgunModel, 0.4f, 80f);
+            Weapon[] weapons =
+            {
+                AddWeapon<BloodGun>(rig, pivotGo.transform, holder, "WD_BloodPistol", PistolModel, 0.6f, 0f),
+                AddWeapon<BloodShotgun>(rig, pivotGo.transform, holder, "WD_BloodShotgun", ShotgunModel, 0.4f, 80f),
+                AddWeapon<BloodRepeater>(rig, pivotGo.transform, holder, "WD_BloodRepeater", PistolModel, 0.8f, 0f, RepeaterMaterial),
+            };
             var inventory = new SerializedObject(player.AddComponent<WeaponInventory>());
             var slots = inventory.FindProperty("weapons");
-            slots.arraySize = 2;
-            slots.GetArrayElementAtIndex(0).objectReferenceValue = pistol;
-            slots.GetArrayElementAtIndex(1).objectReferenceValue = shotgun;
+            slots.arraySize = weapons.Length;
+            for (int i = 0; i < weapons.Length; i++)
+            {
+                weapons[i].Owned = i < ownedWeapons;
+                slots.GetArrayElementAtIndex(i).objectReferenceValue = weapons[i];
+            }
             inventory.ApplyModifiedPropertiesWithoutUndo();
 
             var exec = rig.Execute = player.AddComponent<ExecuteAbility>();
@@ -277,7 +293,7 @@ namespace BloodyBullet.Editor
             go.AddComponent<TrainingDummy>();
         }
 
-        static Transform Box(string name, Transform parent, Vector3 pos, Vector3 scale)
+        internal static Transform Box(string name, Transform parent, Vector3 pos, Vector3 scale)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
@@ -289,7 +305,8 @@ namespace BloodyBullet.Editor
         }
 
         /// <summary>One weapon = one child of the holder with its own model, muzzle and data asset.</summary>
-        static T AddWeapon<T>(PlayerRig rig, Transform aim, Transform holder, string dataName, string modelPath, float scale, float pitch) where T : Weapon
+        static T AddWeapon<T>(PlayerRig rig, Transform aim, Transform holder, string dataName, string modelPath, float scale, float pitch,
+            string material = "Assets/_Project/Materials/M_Skeleton.mat") where T : Weapon
         {
             var weapon = new GameObject(typeof(T).Name).AddComponent<T>();
             weapon.transform.SetParent(holder, false);
@@ -300,7 +317,7 @@ namespace BloodyBullet.Editor
             foreach (var r in model.GetComponentsInChildren<Renderer>())
             {
                 r.shadowCastingMode = ShadowCastingMode.Off;
-                r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/M_Skeleton.mat");
+                r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(material);
             }
 
             var muzzle = new GameObject("Muzzle").transform;
@@ -319,7 +336,7 @@ namespace BloodyBullet.Editor
             return weapon;
         }
 
-        static void SetRef(Object target, string field, Object value)
+        internal static void SetRef(Object target, string field, Object value)
         {
             var so = new SerializedObject(target);
             so.FindProperty(field).objectReferenceValue = value;

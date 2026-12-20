@@ -1,6 +1,7 @@
 using System.Collections;
 using BloodyBullet.Core;
 using BloodyBullet.Enemies;
+using BloodyBullet.Level;
 using BloodyBullet.Player;
 using BloodyBullet.Weapons;
 using Unity.Cinemachine;
@@ -38,6 +39,7 @@ namespace BloodyBullet.Feel
 
         [Header("Enemy death")]
         [SerializeField] float enemyDeathShake = 0.2f;
+        [SerializeField] float explosionShake = 0.8f;
 
         [Header("FOV")]
         [SerializeField] float fovRecoverySpeed = 30f;
@@ -58,6 +60,7 @@ namespace BloodyBullet.Feel
             if (blood != null) blood.Damaged += OnHurt;
             if (execute != null) execute.Executed += OnExecuted;
             EnemyHealth.AnyDied += OnEnemyDied;
+            BloodBarrel.Exploded += OnExploded;
         }
 
         void OnDisable()
@@ -66,6 +69,7 @@ namespace BloodyBullet.Feel
             if (blood != null) blood.Damaged -= OnHurt;
             if (execute != null) execute.Executed -= OnExecuted;
             EnemyHealth.AnyDied -= OnEnemyDied;
+            BloodBarrel.Exploded -= OnExploded;
             Time.timeScale = 1f;
         }
 
@@ -126,5 +130,6 @@ namespace BloodyBullet.Feel
         }
 
         void OnEnemyDied(EnemyHealth enemy) => Shake(enemyDeathShake);
+        void OnExploded() => Shake(explosionShake);
     }
 }

@@ -15,12 +15,16 @@ namespace BloodyBullet.Editor
     /// </summary>
     public static class LevelPropsBuilder
     {
-        const string DungeonDir = "Assets/ThirdParty/KayKit_DungeonRemastered/";
+        public const string DungeonDir = "Assets/ThirdParty/KayKit_DungeonRemastered/";
         const string GlowMaterialPath = "Assets/_Project/VFX/Materials/M_VFX_Glow.mat";
 
         public const string AltarPrefabPath = "Assets/_Project/Prefabs/Prop_BloodAltar.prefab";
         public const string ExitPrefabPath = "Assets/_Project/Prefabs/Prop_LevelExit.prefab";
         public const string ShotgunPickupPath = "Assets/_Project/Prefabs/Pickup_Shotgun.prefab";
+        public const string RepeaterPickupPath = "Assets/_Project/Prefabs/Pickup_Repeater.prefab";
+        public const string KeyPickupPath = "Assets/_Project/Prefabs/Pickup_Key.prefab";
+        public const string BarrelPath = "Assets/_Project/Prefabs/Prop_BloodBarrel.prefab";
+        public const string DoorPath = "Assets/_Project/Prefabs/Prop_LockedDoor.prefab";
         public const string DungeonMaterialPath = "Assets/_Project/Materials/M_Dungeon.mat";
 
         static readonly Color BloodLight = new(1f, 0.12f, 0.06f);
@@ -34,23 +38,83 @@ namespace BloodyBullet.Editor
 
             Save(BuildAltar(dungeon, glow), AltarPrefabPath);
             Save(BuildExit(dungeon, glow), ExitPrefabPath);
-            Save(BuildPickup<WeaponPickup>(GreyboxSceneBuilder.ShotgunModel, "Assets/_Project/Materials/M_Skeleton.mat", "KAN SAÇMASI ALINDI  [2]"), ShotgunPickupPath);
+            Save(BuildPickup<WeaponPickup>(GreyboxSceneBuilder.ShotgunModel, "Assets/_Project/Materials/M_Skeleton.mat", 0.8f, "KAN SAÇMASI ALINDI  [2]"), ShotgunPickupPath);
+            GetOrCreateRepeaterMaterial();
+            var repeater = BuildPickup<WeaponPickup>(GreyboxSceneBuilder.PistolModel, GreyboxSceneBuilder.RepeaterMaterial, 0.4f, "KAN ARBALETİ ALINDI  [3]");
+            var slot = new SerializedObject(repeater.GetComponent<WeaponPickup>());
+            slot.FindProperty("slot").intValue = 2;
+            slot.ApplyModifiedPropertiesWithoutUndo();
+            Save(repeater, RepeaterPickupPath);
+            Save(BuildPickup<KeyPickup>(DungeonDir + "key.fbx", DungeonMaterialPath, 0.3f, "ANAHTAR ALINDI. Kilitli kapıya dön."), KeyPickupPath);
+            Save(BuildBarrel(dungeon, glow), BarrelPath);
+            Save(BuildDoor(dungeon), DoorPath);
             AssetDatabase.SaveAssets();
-            Debug.Log("[BloodyBullet] Level props built: altar, exit, shotgun pickup");
+            Debug.Log("[BloodyBullet] Level props built.");
         }
 
         // ---------- Pickups ----------
 
-        static GameObject BuildPickup<T>(string modelPath, string materialPath, string message) where T : Pickup
+        static GameObject BuildPickup<T>(string modelPath, string materialPath, float height, string message) where T : Pickup
         {
             var root = new GameObject(typeof(T).Name);
             var trigger = root.AddComponent<SphereCollider>();
             trigger.isTrigger = true;
             trigger.radius = 1f;
-            Model(modelPath, "Model", root.transform, 0.8f, AssetDatabase.LoadAssetAtPath<Material>(materialPath), out _);
-            var so = new SerializedObject(root.AddComponent<T>());
+            Model(modelPath, "Model", root.transform, height, AssetDatabase.LoadAssetAtPath<Material>(materialPath), out _);
+            Glow(root.transform, 0.6f, new Color(1f, 0.7f, 0.3f));
+            SetMessage(root.AddComponent<T>(), message);
+            return root;
+        }
+
+        internal static void SetMessage(PlayerTrigger trigger, string message)
+        {
+            var so = new SerializedObject(trigger);
             so.FindProperty("message").stringValue = message;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void Glow(Transform parent, float height, Color color)
+        {
+            var light = new GameObject("Glow").AddComponent<Light>();
+            light.transform.SetParent(parent, false);
+            light.transform.localPosition = Vector3.up * height;
+            light.color = color;
+            light.range = 3f;
+            light.intensity = 2f;
+        }
+
+        // ---------- Barrel and door ----------
+
+        static GameObject BuildBarrel(Material dungeon, Material glow)
+        {
+            var root = new GameObject("Prop_BloodBarrel");
+            Model(DungeonDir + "barrel_small.fbx", "Model", root.transform, 1.3f, dungeon, out var b);
+            var top = Primitive(PrimitiveType.Sphere, "Blood", root.transform, glow); // glowing blood marks it as explosive
+            top.localPosition = Vector3.up * 1.28f;
+            top.localScale = new Vector3(b.size.x * 0.75f, 0.12f, b.size.z * 0.75f);
+            Glow(root.transform, 1.6f, BloodLight);
+            var col = root.AddComponent<BoxCollider>();
+            col.center = b.center;
+            col.size = b.size;
+            SetRefs(root.AddComponent<BloodBarrel>(), ("explosionPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.DeathBurstPath)));
+            return root;
+        }
+
+        static GameObject BuildDoor(Material dungeon)
+        {
+            var root = new GameObject("Prop_LockedDoor");
+            var model = Model(DungeonDir + "wall_doorway.fbx", "Model", root.transform, 4f, dungeon, out _);
+            PrefabUtility.UnpackPrefabInstance(model.gameObject, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            var leaf = model.Find("wall_doorway_door");
+            model.gameObject.AddComponent<MeshCollider>();
+            leaf.gameObject.AddComponent<BoxCollider>();
+            var trigger = root.AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            trigger.center = Vector3.up * 1.5f;
+            trigger.size = new Vector3(3f, 3f, 4f);
+            var door = root.AddComponent<LockedDoor>();
+            SetRefs(door, ("leaf", leaf));
+            SetMessage(door, "KAPI KİLİTLİ. Önce anahtarı bul.");
             return root;
         }
 
@@ -143,6 +207,15 @@ namespace BloodyBullet.Editor
             mat.SetFloat("_Smoothness", 0.15f);
             AssetDatabase.CreateAsset(mat, DungeonMaterialPath);
             return mat;
+        }
+
+        static void GetOrCreateRepeaterMaterial()
+        {
+            if (AssetDatabase.LoadAssetAtPath<Material>(GreyboxSceneBuilder.RepeaterMaterial) != null) return;
+            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ThirdParty/KayKit_Skeletons/skeleton_texture.png"));
+            mat.SetColor("_BaseColor", new Color(1f, 0.25f, 0.2f)); // same crossbow model as the pistol, so tint it
+            AssetDatabase.CreateAsset(mat, GreyboxSceneBuilder.RepeaterMaterial);
         }
 
         // ---------- Utils ----------

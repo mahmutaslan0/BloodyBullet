@@ -59,7 +59,8 @@ Son güncelleme: 20 Aralık 2026
 Unity menüsündeki **BloodyBullet** başlığı altında şu komutlar var:
 - **Build All (VFX, Enemies, Scene):** Her şeyi baştan kurar.
 - **Build VFX Prefabs:** Particle prefab'larını ve materyallerini üretir.
-- **Build Ghoul Prefab** ve **Build Cultist Prefab:** Düşman prefab'larını üretir.
+- **Build Enemy Prefabs:** Bütün düşman prefab'larını üretir.
+- **Build Levels (Bolum 1-3):** Bölüm sahnelerini harf haritalarından kurar.
 - **Build Level Props (Altar, Exit):** `Prop_BloodAltar` ve `Prop_LevelExit` prefab'larını ve `M_Dungeon` materyalini üretir.
 - **Build Greybox Test Scene:** Test sahnesini kurar, sunak ve çıkışı yerleştirir, NavMesh'i hazırlar ve Build Settings'i senkronlar.
 - **Sync Build Settings:** Build Settings'i `BuildSettingsSync.Scenes` listesine eşitler. Listedeki ilk sahne oyunun açılış sahnesidir. Yeni bölüm sahneleri bu listeye oynanış sırasıyla eklenmeli.
@@ -77,10 +78,21 @@ Sade sürüm (`origin/main`) hocaya teslim edildi. Final, 10 Kasım'daki tam sü
 Kural: en az satır kod, en çok kalıtım. Ortak kod üst sınıfta durur, yeni silah ve düşmanlar ondan türer.
 Doom'dan uyarlanan özellikler, yapım sırasıyla:
 - [x] Silah değiştirme ve Kan Saçması.
-- [ ] Patlayan kan fıçıları, anahtar ve kilitli kapı.
-- [ ] Bölüm 1.
-- [ ] Zırhlı Şövalye, Gölge, Kan Arbaleti ve Bölüm 2.
-- [ ] Mini boss.
+- [x] Patlayan kan fıçıları, anahtar ve kilitli kapı.
+- [x] Bölüm 1 (Mahzen).
+- [x] Zırhlı Şövalye, Gölge, Kan Arbaleti ve Bölüm 2 (Katakomp).
+- [x] Mini boss ve Bölüm 3 (Taht Odası).
+- [ ] Toplu oynanış testi ve denge ayarı. Saçmanın kan bedeli (şimdi 15) burada kararlaşacak.
+
+**Kalıtım yapısı:**
+- `Weapon` > `BloodGun`, `BloodShotgun`, `BloodRepeater`
+- `PlayerTrigger` (tek başına ipucu yazısı) > `LockedDoor` ve `Pickup` > `WeaponPickup`, `KeyPickup`
+- `EnemyBrain` > `MeleeEnemyAI` (Ghoul) > `KnightAI`, `ShadowAI`
+- `EnemyBrain` > `RangedEnemyAI` (Kültist) > `BossAI`
+- Editörde `LevelBuilder` > `Bolum1`, `Bolum2`, `Bolum3`
+
+**Bölüm değiştirmek:** `Editor/Levels.cs` içindeki harf haritasını düzenle, sonra BloodyBullet > Build Levels çalıştır. Harflerin anlamı `LevelBuilder.cs` başında. Sahnede elle yapılan değişiklikler silinir.
+**Yeni düşman:** `EnemyPrefabBuilder.cs` içindeki `Specs` listesine bir kayıt ekle, BloodyBullet > Build Enemy Prefabs çalıştır.
 
 ## Şu an nerede kaldık
 Son güncelleme: 10 Kasım 2026 (Çağan)
@@ -92,11 +104,11 @@ Son güncelleme: 10 Kasım 2026 (Çağan)
 - **Git LFS notu:** Depoyu yeni çeken herkes `git lfs install` ve ardından `git lfs pull` çalıştırmalı. Aksi halde modeller boş pointer dosyası olarak gelir ve Unity'de görünmez.
 
 ## Sıradaki işler
-- [ ] Bölüm 1 ve 2'yi KayKit mahzen parçalarıyla kurmak. ProBuilder yalnızca taslak için.
+- [x] Bölüm 1 ve 2'yi KayKit mahzen parçalarıyla kurmak. ProBuilder yalnızca taslak için.
 - [ ] IMGUI ekranı yerine gerçek bir HUD yapmak.
 - [x] Seviye sonu ve kazanma ekranı eklemek. Ekran şimdilik IMGUI, gerçek HUD ile birlikte yenilenecek.
 - [x] Kan sunaklarını eklemek: tek kullanımlık kan doldurma noktaları.
-- [ ] Bölüm sahneleri hazır olunca `BuildSettingsSync.Scenes` listesine eklemek ve `Greybox_Test`'i listeden çıkarmak.
+- [x] Bölüm sahneleri hazır olunca `BuildSettingsSync.Scenes` listesine eklemek ve `Greybox_Test`'i listeden çıkarmak.
 - [ ] Sesleri indirip yerleştirmek ve CREDITS'e yazmak.
 - [ ] SG_BloodWeapon: silahın üzerinde akan kan efekti.
 - [ ] Silah modeli bulmak. Şu an yerine geçici olarak iskeletin arbaleti duruyor.
