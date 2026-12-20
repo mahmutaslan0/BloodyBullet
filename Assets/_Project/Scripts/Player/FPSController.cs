@@ -33,7 +33,6 @@ namespace BloodyBullet.Player
 
         public Vector3 Velocity => planarVelocity + Vector3.up * verticalVelocity;
         public bool IsGrounded => controller.isGrounded;
-        public bool InputEnabled { get; set; } = true;
 
         void Awake()
         {
@@ -62,7 +61,7 @@ namespace BloodyBullet.Player
 
         void Update()
         {
-            if (InputEnabled) Look();
+            Look();
             recoil = Vector2.MoveTowards(recoil, Vector2.zero, recoilRecovery * Time.deltaTime);
             if (cameraPivot != null)
                 cameraPivot.localRotation = Quaternion.Euler(Mathf.Clamp(pitch - recoil.x, -maxPitch, maxPitch), recoil.y, 0f);
@@ -85,15 +84,15 @@ namespace BloodyBullet.Player
 
         void Move()
         {
-            Vector2 input = InputEnabled ? moveAction.ReadValue<Vector2>() : Vector2.zero;
-            float speed = InputEnabled && sprintAction.IsPressed() ? sprintSpeed : walkSpeed;
+            Vector2 input = moveAction.ReadValue<Vector2>();
+            float speed = sprintAction.IsPressed() ? sprintSpeed : walkSpeed;
             Vector3 target = (transform.right * input.x + transform.forward * input.y) * speed;
             planarVelocity = Vector3.MoveTowards(planarVelocity, target, acceleration * speed * Time.deltaTime);
 
             if (controller.isGrounded)
             {
                 verticalVelocity = -2f; // keeps the controller snapped to the ground
-                if (InputEnabled && jumpAction.WasPressedThisFrame())
+                if (jumpAction.WasPressedThisFrame())
                     verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
             }
             verticalVelocity += gravity * Time.deltaTime;

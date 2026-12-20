@@ -12,13 +12,22 @@ namespace BloodyBullet.Editor
     /// </summary>
     public static class BuildSettingsSync
     {
-        /// <summary>Play order. Add new levels here (and later the menu scene first). Greybox_Test stays editor-only.</summary>
+        /// <summary>Play order. Scene 0 is the main menu. Add new levels at the end. Greybox_Test stays editor-only.</summary>
         public static readonly string[] Scenes =
         {
+            "Assets/_Project/Scenes/AnaMenu.unity",
             "Assets/_Project/Scenes/Bolum_1.unity",
             "Assets/_Project/Scenes/Bolum_2.unity",
             "Assets/_Project/Scenes/Bolum_3.unity",
         };
+
+        [MenuItem("BloodyBullet/Build PC Version", priority = 41)]
+        public static void BuildPC()
+        {
+            Sync();
+            var report = BuildPipeline.BuildPlayer(Scenes, "Builds/BloodyBullet/BloodyBullet.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
+            Debug.Log($"[BloodyBullet] PC build: {report.summary.result}, Builds/BloodyBullet");
+        }
 
         [MenuItem("BloodyBullet/Sync Build Settings", priority = 40)]
         public static void Sync()

@@ -3,6 +3,8 @@
     "rootNamespace": "BloodyBullet.Editor",
     "references": [
         "BloodyBullet",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
         "Unity.AI.Navigation",
         "Unity.Cinemachine",
         "Unity.RenderPipelines.Core.Runtime",

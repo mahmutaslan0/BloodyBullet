@@ -18,6 +18,8 @@ namespace BloodyBullet.Weapons
 
         [field: SerializeField] public bool Owned { get; set; }
 
+        public WeaponData Data => data;
+
         /// <summary>Once per shot. The bool is true if an enemy was hit.</summary>
         public static event Action<WeaponData, bool> Fired;
         public static event Action DryFired;

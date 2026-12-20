@@ -1,6 +1,8 @@
 # Ses Kurulumu
 
-Ses kodu hazır: [AudioFeedback.cs](../Assets/_Project/Scripts/Feel/AudioFeedback.cs). Eksik olan yalnızca ses dosyaları.
+Ses kodu: [AudioFeedback.cs](../Assets/_Project/Scripts/Feel/AudioFeedback.cs). Bütün yuvalar dolu.
+Sesleri sahne aracı yerleştirir. Kalıcı değiştirmek için [GreyboxSceneBuilder.cs](../Assets/_Project/Editor/GreyboxSceneBuilder.cs) içindeki `Sounds` listesini düzenle, sonra BloodyBullet > Build Levels çalıştır. Inspector'da yapılan değişiklik yeniden kurulumda silinir.
+Atış sesi silaha aittir: `Data/WD_*` dosyalarındaki **Shot Sound** ve **Shot Pitch** alanları.
 Boş bırakılan yuvalar sessizce atlanır, bu yüzden oyun ses olmadan da çalışır.
 
 ## Nereye takılır
@@ -9,7 +11,6 @@ Yuvaya birden fazla ses koyarsan kod her seferinde rastgele birini ve hafif fark
 
 | Yuva | Ne zaman çalar | Önerilen ses | Kaç tane |
 |---|---|---|---|
-| Shoot | Her atışta | Kısa, ıslak bir atış. Kenney Impact Sounds içindeki "impactPunch" sesleri işe yarar. | 2-3 |
 | Dry Fire | Kan yetmediğinde tetiğe basınca | Metalik "klik" | 1 |
 | Player Hurt | Hasar alınca | Boğuk darbe ve inleme | 2-3 |
 | Execution | İnfazda | Ağır, tok bir vuruş. Varsa ıslak bir ses. | 1-2 |
@@ -19,6 +20,8 @@ Yuvaya birden fazla ses koyarsan kod her seferinde rastgele birini ve hafif fark
 | Surface Hit | Duvara isabette | Kenney Impact Sounds "impactPlank" veya "impactMetal" | 2-3 |
 | Enemy Death | Düşman ölünce, düşmanın yerinde | Kemik kırılması veya çöküş | 2 |
 | Altar Use | Kan sunağı kullanılınca | Derin, ıslak bir yudum ya da gong | 1 |
+| Explosion | Kan fıçısı patlayınca | Tok bir patlama | 1 |
+| Message | Ekrana ipucu yazısı gelince | Kısa, metalik bir tık | 1 |
 | Level Complete | Çıkışa girilince | Kısa, karanlık bir koro veya çan | 1 |
 
 ## Nereden indirilir (ücretsiz)

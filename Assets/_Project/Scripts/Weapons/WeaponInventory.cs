@@ -9,7 +9,8 @@ namespace BloodyBullet.Weapons
         [SerializeField] Weapon[] weapons; // key 1 = first weapon
 
         InputAction attackAction;
-        Weapon current;
+
+        public Weapon Current { get; private set; }
 
         void Awake()
         {
@@ -21,7 +22,7 @@ namespace BloodyBullet.Weapons
         {
             for (int i = 0; i < weapons.Length; i++)
                 if (Keyboard.current[Key.Digit1 + i].wasPressedThisFrame) Select(i);
-            if (attackAction.IsPressed()) current.TryFire();
+            if (attackAction.IsPressed()) Current.TryFire();
         }
 
         public void Give(int slot)
@@ -33,8 +34,8 @@ namespace BloodyBullet.Weapons
         void Select(int slot)
         {
             if (!weapons[slot].Owned) return;
-            current = weapons[slot];
-            foreach (var w in weapons) w.gameObject.SetActive(w == current);
+            Current = weapons[slot];
+            foreach (var w in weapons) w.gameObject.SetActive(w == Current);
         }
     }
 }

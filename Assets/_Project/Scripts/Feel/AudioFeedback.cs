@@ -22,7 +22,6 @@ namespace BloodyBullet.Feel
         [SerializeField] BloodVignette vignette;
 
         [Header("Player")]
-        [SerializeField] AudioClip[] shoot;
         [SerializeField] AudioClip[] dryFire;
         [SerializeField] AudioClip[] playerHurt;
         [SerializeField] AudioClip[] execution;
@@ -32,6 +31,8 @@ namespace BloodyBullet.Feel
         [Header("Level")]
         [SerializeField] AudioClip[] altarUse;
         [SerializeField] AudioClip[] levelComplete;
+        [SerializeField] AudioClip[] explosion;
+        [SerializeField] AudioClip[] message; // pickups, hints and doors
 
         [Header("Impacts")]
         [SerializeField] AudioClip[] fleshHit;
@@ -59,6 +60,8 @@ namespace BloodyBullet.Feel
             EnemyHealth.AnyDied += OnEnemyDied;
             BloodAltar.AnyUsed += OnAltarUsed;
             LevelExit.Reached += OnLevelComplete;
+            BloodBarrel.Exploded += OnExploded;
+            PlayerTrigger.Message += OnMessage;
         }
 
         void OnDisable()
@@ -72,14 +75,18 @@ namespace BloodyBullet.Feel
             EnemyHealth.AnyDied -= OnEnemyDied;
             BloodAltar.AnyUsed -= OnAltarUsed;
             LevelExit.Reached -= OnLevelComplete;
+            BloodBarrel.Exploded -= OnExploded;
+            PlayerTrigger.Message -= OnMessage;
         }
 
         void OnAltarUsed(BloodAltar altar) => Play(altarUse);
         void OnLevelComplete(LevelExit exit) => Play(levelComplete);
+        void OnExploded() => Play(explosion);
+        void OnMessage(string text) => Play(message, 0.5f);
 
         void OnFired(WeaponData weapon, bool hitEnemy)
         {
-            Play(shoot, shootVolume);
+            PlayClip(weapon.shotSound, shootVolume, weapon.shotPitch);
             Play(hitEnemy ? fleshHit : surfaceHit, 0.6f);
         }
 
@@ -102,11 +109,12 @@ namespace BloodyBullet.Feel
             if (clip != null) AudioSource.PlayClipAtPoint(clip, enemy.transform.position);
         }
 
-        void Play(AudioClip[] set, float volume = 1f)
+        void Play(AudioClip[] set, float volume = 1f) => PlayClip(Pick(set), volume, 1f);
+
+        void PlayClip(AudioClip clip, float volume, float pitch)
         {
-            var clip = Pick(set);
             if (clip == null) return;
-            source.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
+            source.pitch = pitch + Random.Range(-pitchJitter, pitchJitter);
             source.PlayOneShot(clip, volume);
         }
 

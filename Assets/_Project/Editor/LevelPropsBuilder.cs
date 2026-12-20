@@ -38,9 +38,8 @@ namespace BloodyBullet.Editor
 
             Save(BuildAltar(dungeon, glow), AltarPrefabPath);
             Save(BuildExit(dungeon, glow), ExitPrefabPath);
-            Save(BuildPickup<WeaponPickup>(GreyboxSceneBuilder.ShotgunModel, "Assets/_Project/Materials/M_Skeleton.mat", 0.8f, "KAN SAÇMASI ALINDI  [2]"), ShotgunPickupPath);
-            GetOrCreateRepeaterMaterial();
-            var repeater = BuildPickup<WeaponPickup>(GreyboxSceneBuilder.PistolModel, GreyboxSceneBuilder.RepeaterMaterial, 0.4f, "KAN ARBALETİ ALINDI  [3]");
+            Save(BuildPickup<WeaponPickup>(GreyboxSceneBuilder.ShotgunModel, null, 0.35f, "KAN SAÇMASI ALINDI  [2]"), ShotgunPickupPath);
+            var repeater = BuildPickup<WeaponPickup>(GreyboxSceneBuilder.CrossbowModel, null, 0.4f, "KAN ARBALETİ ALINDI  [3]");
             var slot = new SerializedObject(repeater.GetComponent<WeaponPickup>());
             slot.FindProperty("slot").intValue = 2;
             slot.ApplyModifiedPropertiesWithoutUndo();
@@ -60,7 +59,8 @@ namespace BloodyBullet.Editor
             var trigger = root.AddComponent<SphereCollider>();
             trigger.isTrigger = true;
             trigger.radius = 1f;
-            Model(modelPath, "Model", root.transform, height, AssetDatabase.LoadAssetAtPath<Material>(materialPath), out _);
+            var material = materialPath != null ? AssetDatabase.LoadAssetAtPath<Material>(materialPath) : null;
+            PaintGun(Model(modelPath, "Model", root.transform, height, material, out _).gameObject);
             Glow(root.transform, 0.6f, new Color(1f, 0.7f, 0.3f));
             SetMessage(root.AddComponent<T>(), message);
             return root;
@@ -209,13 +209,29 @@ namespace BloodyBullet.Editor
             return mat;
         }
 
-        static void GetOrCreateRepeaterMaterial()
+        /// <summary>The Quaternius guns come without colors: paint their parts as wood, iron and blood red.</summary>
+        internal static void PaintGun(GameObject model)
         {
-            if (AssetDatabase.LoadAssetAtPath<Material>(GreyboxSceneBuilder.RepeaterMaterial) != null) return;
-            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ThirdParty/KayKit_Skeletons/skeleton_texture.png"));
-            mat.SetColor("_BaseColor", new Color(1f, 0.25f, 0.2f)); // same crossbow model as the pistol, so tint it
-            AssetDatabase.CreateAsset(mat, GreyboxSceneBuilder.RepeaterMaterial);
+            foreach (var r in model.GetComponentsInChildren<Renderer>())
+                r.sharedMaterials = r.sharedMaterials.Select(m => m.name switch
+                {
+                    "Wood" or "DarkWood" or "Material.001" or "Material.002" => GunMaterial("M_GunWood", new Color(0.3f, 0.13f, 0.06f), 0f),
+                    "Bright Color" or "Material.003" => GunMaterial("M_GunBlood", new Color(0.55f, 0.02f, 0.03f), 0.3f),
+                    "DarkColor" or "Material" or "Material.004" => GunMaterial("M_GunIron", new Color(0.3f, 0.3f, 0.34f), 0.6f),
+                    _ => m, // already textured
+                }).ToArray();
+        }
+
+        static Material GunMaterial(string name, Color color, float metallic)
+        {
+            string path = $"Assets/_Project/Materials/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat != null) return mat;
+            mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            mat.SetColor("_BaseColor", color);
+            mat.SetFloat("_Metallic", metallic);
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
         }
 
         // ---------- Utils ----------
@@ -244,13 +260,14 @@ namespace BloodyBullet.Editor
             b = LocalBounds(go, parent);
             go.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
 
-            foreach (var r in go.GetComponentsInChildren<Renderer>())
-                r.sharedMaterials = Enumerable.Repeat(material, r.sharedMaterials.Length).ToArray();
+            if (material != null)
+                foreach (var r in go.GetComponentsInChildren<Renderer>())
+                    r.sharedMaterials = Enumerable.Repeat(material, r.sharedMaterials.Length).ToArray();
             bounds = LocalBounds(go, parent);
             return go.transform;
         }
 
-        static Bounds LocalBounds(GameObject go, Transform space)
+        internal static Bounds LocalBounds(GameObject go, Transform space)
         {
             var renderers = go.GetComponentsInChildren<Renderer>();
             if (renderers.Length == 0) return new Bounds(Vector3.zero, Vector3.one);

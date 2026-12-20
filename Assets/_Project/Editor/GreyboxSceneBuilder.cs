@@ -2,7 +2,6 @@ using BloodyBullet.Core;
 using BloodyBullet.Enemies;
 using BloodyBullet.Feel;
 using BloodyBullet.Player;
-using BloodyBullet.UI;
 using BloodyBullet.Weapons;
 using Unity.AI.Navigation;
 using Unity.Cinemachine;
@@ -22,10 +21,8 @@ namespace BloodyBullet.Editor
     {
         const string ScenePath = "Assets/_Project/Scenes/Greybox_Test.unity";
         const string ProfilePath = "Assets/_Project/Data/VP_Game.asset";
-        // Placeholder viewmodels from KayKit Skeletons; swap for other credited weapon models any time.
-        public const string RepeaterMaterial = "Assets/_Project/Materials/M_Repeater.mat";
-        public const string PistolModel = "Assets/ThirdParty/KayKit_Skeletons/Skeleton_Crossbow.fbx";
-        public const string ShotgunModel = "Assets/ThirdParty/KayKit_Skeletons/Skeleton_Quiver.fbx";
+        public const string ShotgunModel = "Assets/ThirdParty/Quaternius_PiratePack/Gun.fbx";
+        public const string CrossbowModel = "Assets/ThirdParty/KayKit_Adventurers/crossbow_2handed.fbx";
 
         [MenuItem("BloodyBullet/Build Greybox Test Scene")]
         public static void Build() => BuildScene(ScenePath, Vector3.up, 1, BuildLevel, Populate);
@@ -57,10 +54,8 @@ namespace BloodyBullet.Editor
             var rig = BuildPlayer(spawn, weapons);
             BuildFeedback(rig);
 
-            var hud = new GameObject("HUD").AddComponent<DebugBloodHUD>();
-            SetRef(hud, "blood", rig.Blood);
-            SetRef(hud, "execute", rig.Execute);
-            SetRef(new GameObject("GameManager").AddComponent<GameManager>(), "playerBlood", rig.Blood);
+            UIBuilder.BuildGameUI(rig.Blood, rig.Execute, rig.Root.GetComponent<WeaponInventory>());
+            UIBuilder.Music("heavy_dungeon", 0.22f);
 
             var surface = level.gameObject.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
@@ -194,9 +189,9 @@ namespace BloodyBullet.Editor
 
             Weapon[] weapons =
             {
-                AddWeapon<BloodGun>(rig, pivotGo.transform, holder, "WD_BloodPistol", PistolModel, 0.6f, 0f),
-                AddWeapon<BloodShotgun>(rig, pivotGo.transform, holder, "WD_BloodShotgun", ShotgunModel, 0.4f, 80f),
-                AddWeapon<BloodRepeater>(rig, pivotGo.transform, holder, "WD_BloodRepeater", PistolModel, 0.8f, 0f, RepeaterMaterial),
+                AddWeapon<BloodGun>(rig, pivotGo.transform, holder, "WD_BloodPistol", "Assets/ThirdParty/Quaternius_PiratePack/Pistol.fbx", 0.42f, 180f),
+                AddWeapon<BloodShotgun>(rig, pivotGo.transform, holder, "WD_BloodShotgun", ShotgunModel, 0.62f, 180f),
+                AddWeapon<BloodRepeater>(rig, pivotGo.transform, holder, "WD_BloodRepeater", CrossbowModel, 0.65f, 0f),
             };
             var inventory = new SerializedObject(player.AddComponent<WeaponInventory>());
             var slots = inventory.FindProperty("weapons");
@@ -251,7 +246,33 @@ namespace BloodyBullet.Editor
             SetRef(audio, "blood", rig.Blood);
             SetRef(audio, "execute", rig.Execute);
             SetRef(audio, "vignette", vignette);
+            foreach (var (slot, clips) in Sounds)
+            {
+                var so = new SerializedObject(audio);
+                var array = so.FindProperty(slot);
+                array.arraySize = clips.Length;
+                for (int i = 0; i < clips.Length; i++)
+                    array.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>($"{UIBuilder.AudioDir}{clips[i]}.ogg");
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
         }
+
+        /// <summary>AudioFeedback slot and its clips (a random one is played).</summary>
+        static readonly (string slot, string[] clips)[] Sounds =
+        {
+            ("dryFire", new[] { "Kenney_RPG/metalClick" }),
+            ("playerHurt", new[] { "100_CC0_SFX/hit_03", "100_CC0_SFX/hit_04" }),
+            ("execution", new[] { "Kenney_RPG/knifeSlice", "Kenney_RPG/knifeSlice2" }),
+            ("orbCollect", new[] { "100_CC0_SFX/plop_01", "100_CC0_SFX/plop_02" }),
+            ("heartbeat", new[] { "Kenney_Interface/bong_001" }),
+            ("altarUse", new[] { "100_CC0_SFX/gong_02" }),
+            ("levelComplete", new[] { "100_CC0_SFX/gong_01" }),
+            ("explosion", new[] { "100_CC0_SFX/explosion" }),
+            ("message", new[] { "Kenney_RPG/metalLatch" }),
+            ("fleshHit", new[] { "Kenney_RPG/chop", "Kenney_RPG/dropLeather" }),
+            ("surfaceHit", new[] { "100_CC0_SFX/hit_01", "100_CC0_SFX/hit_02" }),
+            ("enemyDeath", new[] { "100_CC0_SFX/wooden_01", "100_CC0_SFX/wooden_02" }),
+        };
 
         static VolumeProfile GetOrCreateProfile()
         {
@@ -305,24 +326,21 @@ namespace BloodyBullet.Editor
         }
 
         /// <summary>One weapon = one child of the holder with its own model, muzzle and data asset.</summary>
-        static T AddWeapon<T>(PlayerRig rig, Transform aim, Transform holder, string dataName, string modelPath, float scale, float pitch,
-            string material = "Assets/_Project/Materials/M_Skeleton.mat") where T : Weapon
+        static T AddWeapon<T>(PlayerRig rig, Transform aim, Transform holder, string dataName, string modelPath, float length, float yaw) where T : Weapon
         {
             var weapon = new GameObject(typeof(T).Name).AddComponent<T>();
             weapon.transform.SetParent(holder, false);
 
             var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath), weapon.transform);
-            model.transform.localScale = Vector3.one * scale;
-            model.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
-            foreach (var r in model.GetComponentsInChildren<Renderer>())
-            {
-                r.shadowCastingMode = ShadowCastingMode.Off;
-                r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(material);
-            }
+            model.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            LevelPropsBuilder.PaintGun(model);
+            foreach (var r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+            model.transform.localScale *= length / LevelPropsBuilder.LocalBounds(model, weapon.transform).size.z;
+            model.transform.localPosition -= LevelPropsBuilder.LocalBounds(model, weapon.transform).center; // centred on the holder, barrel along +Z
 
             var muzzle = new GameObject("Muzzle").transform;
             muzzle.SetParent(weapon.transform, false);
-            muzzle.localPosition = new Vector3(0f, 0.05f, 0.35f);
+            muzzle.localPosition = new Vector3(0f, 0.03f, length * 0.5f);
             var flash = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.MuzzleFlashPath), muzzle);
 
             SetRef(weapon, "data", AssetDatabase.LoadAssetAtPath<WeaponData>($"Assets/_Project/Data/{dataName}.asset"));

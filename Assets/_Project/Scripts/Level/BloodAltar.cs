@@ -72,7 +72,6 @@ namespace BloodyBullet.Level
         bool CanInteract()
         {
             if (blood == null || view == null || blood.Pool.IsDepleted) return false;
-            if (execute != null && !execute.InputEnabled) return false; // dead or level complete
 
             Vector3 to = transform.position - view.position;
             to.y = 0f;

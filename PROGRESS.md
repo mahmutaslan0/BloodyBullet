@@ -31,8 +31,9 @@ Son güncelleme: 20 Aralık 2026
 - **FPS kontrolcüsü:** Yürüme, koşma, zıplama, fareyle bakış ve silah geri tepmesi çalışıyor.
 - **Kan tabancası:** Her atış 4 kan harcıyor. Atış anında isabet ediyor, iz çizgisi bırakıyor ve namlu alevi çıkarıyor. Duvara ve düşmana isabette farklı efektler çıkıyor.
 - **İnfaz:** Canı %30'un altına inen düşman parlıyor. Oyuncu E'ye basarak onu infaz edebiliyor ve +25 kan kazanıyor.
-- **Ölüm ekranı:** Kan bitince "KANIN TÜKENDİ" ekranı çıkıyor. R tuşu bölümü yeniden başlatıyor.
-- **Geçici arayüz:** IMGUI ile çizilen hata ayıklama ekranında kan barı, nişangah, infaz yazısı ve isabet işareti var.
+- **Ölüm ekranı:** Kan bitince "Kanın Tükendi" ekranı çıkıyor. Tekrar Oyna veya Ana Menü seçiliyor.
+- **Arayüz:** `HUD` kan barını, silah adını, nişangahı, isabet işaretini, anahtarı, ipucu yazılarını ve boss barını gösterir.
+- **Menüler:** Ortak kod soyut `Menu` sınıfında: paneli açar, fareyi serbest bırakır, oyuncu girdisini kapatır. `MainMenu`, `PauseMenu` (Esc) ve `GameManager` (ölüm ve bölüm sonu) ondan türer.
 
 - **Silah sistemi (final):** Ortak kod soyut `Weapon` sınıfında: kan harcama, atış hızı, ışın atma. `BloodGun` ve `BloodShotgun` ondan türer ve yalnızca `Shoot()` yazar. `WeaponInventory` silahları tutar, 1 ve 2 tuşları silah değiştirir.
 - **Kan Saçması:** 15 kan harcar, 6 derecelik konide 8 saçma atar. Her saçma 11 hasar verir. Yerden alınır.
@@ -53,7 +54,7 @@ Son güncelleme: 20 Aralık 2026
 - **Particle efektleri:** Namlu alevi, kan spreyi, duvar isabeti, ölüm patlaması, mermi patlaması ve kan küresi izi var. Bu efektleri editör aracı üretiyor.
 - **Hissiyat:** Cinemachine Impulse ile kamera sarsıntısı ve hitstop çalışıyor. Yakınlaşma etkisi için FOV değişiyor. Silahta geri tepme, sallanma ve yürüme salınımı var.
 - **Ekran efektleri:** URP post-processing'de Bloom, Vignette ve renk ayarı açık. Kan azalınca vinyet kalp atışıyla nabız atıyor.
-- **Ses:** Ses kodu hazır, ses dosyaları henüz yok. Rehber [docs/Audio_Setup.md](docs/Audio_Setup.md).
+- **Ses:** Efektler ve müzik yerleştirildi, her silahın atış sesi farklı. Rehber [docs/Audio_Setup.md](docs/Audio_Setup.md).
 
 ### 5. Editör araçları
 Unity menüsündeki **BloodyBullet** başlığı altında şu komutlar var:
@@ -63,15 +64,15 @@ Unity menüsündeki **BloodyBullet** başlığı altında şu komutlar var:
 - **Build Levels (Bolum 1-3):** Bölüm sahnelerini harf haritalarından kurar.
 - **Build Level Props (Altar, Exit):** `Prop_BloodAltar` ve `Prop_LevelExit` prefab'larını ve `M_Dungeon` materyalini üretir.
 - **Build Greybox Test Scene:** Test sahnesini kurar, sunak ve çıkışı yerleştirir, NavMesh'i hazırlar ve Build Settings'i senkronlar.
+- **Build PC Version:** Windows sürümünü `Builds/BloodyBullet` klasörüne alır. Bu klasör git'e girmez.
 - **Sync Build Settings:** Build Settings'i `BuildSettingsSync.Scenes` listesine eşitler. Listedeki ilk sahne oyunun açılış sahnesidir. Yeni bölüm sahneleri bu listeye oynanış sırasıyla eklenmeli.
 
 **Dikkat:** Araçlar yeniden çalıştırılınca elle yapılan ayarların üzerine yazar. Yalnızca M_Skeleton ve M_Dungeon materyalleri ve veri dosyaları korunur.
 
 ### 6. Bölüm akışı
 - **Çıkış (`LevelExit`):** Tetikleyici alanıdır. Varsayılan olarak bölümdeki tüm gerçek düşmanlar ölene kadar mühürlü kalır. Eğitim mankenleri sayılmaz. Mühürlüyken portal sönük görünür ve oyuncu yaklaşınca "Önce N düşmanı öldür" yazısı çıkar.
-- **Bölüm sonu:** Çıkışa girilince "BÖLÜM TAMAMLANDI" ekranı çıkar ve süreyle öldürülen düşman sayısını gösterir. Enter sonraki sahneye geçer. Son sahnedeysen ilk sahneye döner. R bölümü tekrarlar.
+- **Bölüm sonu:** Çıkışa girilince "Bölüm Tamamlandı" ekranı çıkar ve süreyle öldürülen düşman sayısını gösterir. Düğmeyle sonraki bölüme geçilir. Son bölümden sonra "Kurtuldun" ekranı çıkar ve ana menüye dönülür.
 - **Kan sunağı (`BloodAltar`):** Tek kullanımlıktır. Oyuncu yakına gelip sunağa bakınca E ile +60 kan alır. Kan doluysa kullanılamaz, böylece boşa harcanmaz. Yakında infaz edilebilir bir düşman varsa E infaz eder.
-- **Ses yuvaları:** Altar Use ve Level Complete yuvaları eklendi, ikisi de şimdilik boş.
 
 ## Final planı
 Sade sürüm (`origin/main`) hocaya teslim edildi. Final, 10 Kasım'daki tam sürümün üzerine `final` dalında yapılıyor. İki dal birleştirilmeyecek.
@@ -82,13 +83,14 @@ Doom'dan uyarlanan özellikler, yapım sırasıyla:
 - [x] Bölüm 1 (Mahzen).
 - [x] Zırhlı Şövalye, Gölge, Kan Arbaleti ve Bölüm 2 (Katakomp).
 - [x] Mini boss ve Bölüm 3 (Taht Odası).
-- [ ] Toplu oynanış testi ve denge ayarı. Saçmanın kan bedeli (şimdi 15) burada kararlaşacak.
+- [x] Toplu oynanış testi. Sorun çıkmadı, saçmanın kan bedeli 15 kaldı.
 
 **Kalıtım yapısı:**
 - `Weapon` > `BloodGun`, `BloodShotgun`, `BloodRepeater`
 - `PlayerTrigger` (tek başına ipucu yazısı) > `LockedDoor` ve `Pickup` > `WeaponPickup`, `KeyPickup`
 - `EnemyBrain` > `MeleeEnemyAI` (Ghoul) > `KnightAI`, `ShadowAI`
 - `EnemyBrain` > `RangedEnemyAI` (Kültist) > `BossAI`
+- `Menu` > `MainMenu`, `PauseMenu`, `GameManager`
 - Editörde `LevelBuilder` > `Bolum1`, `Bolum2`, `Bolum3`
 
 **Bölüm değiştirmek:** `Editor/Levels.cs` içindeki harf haritasını düzenle, sonra BloodyBullet > Build Levels çalıştır. Harflerin anlamı `LevelBuilder.cs` başında. Sahnede elle yapılan değişiklikler silinir.
@@ -105,16 +107,17 @@ Son güncelleme: 10 Kasım 2026 (Çağan)
 
 ## Sıradaki işler
 - [x] Bölüm 1 ve 2'yi KayKit mahzen parçalarıyla kurmak. ProBuilder yalnızca taslak için.
-- [ ] IMGUI ekranı yerine gerçek bir HUD yapmak.
-- [x] Seviye sonu ve kazanma ekranı eklemek. Ekran şimdilik IMGUI, gerçek HUD ile birlikte yenilenecek.
+- [x] IMGUI ekranı yerine gerçek bir HUD yapmak.
+- [x] Seviye sonu ve kazanma ekranı eklemek.
 - [x] Kan sunaklarını eklemek: tek kullanımlık kan doldurma noktaları.
 - [x] Bölüm sahneleri hazır olunca `BuildSettingsSync.Scenes` listesine eklemek ve `Greybox_Test`'i listeden çıkarmak.
-- [ ] Sesleri indirip yerleştirmek ve CREDITS'e yazmak.
+- [x] Sesleri indirip yerleştirmek ve CREDITS'e yazmak. Kulakla kontrol edilmeli.
 - [ ] SG_BloodWeapon: silahın üzerinde akan kan efekti.
-- [ ] Silah modeli bulmak. Şu an yerine geçici olarak iskeletin arbaleti duruyor.
-- [ ] Bir PC build almak ve yedek oynanış videosu kaydetmek.
+- [x] Silah modellerini bulmak (tabanca, saçma, arbalet).
+- [x] PC build almak.
+- [ ] Yedek oynanış videosu kaydetmek.
 - [ ] Sunumu ve kredi slaytını hazırlamak.
-- [ ] **Final için:** Mini boss, Bölüm 3 ve menüler.
+- [x] **Final için:** Mini boss, Bölüm 3 ve menüler.
 
 ## Çalışma kuralları
 - Yeni script'lerin `.meta` dosyaları da commit'e girmeli. Aksi halde ekip arkadaşlarında GUID çakışması olur.

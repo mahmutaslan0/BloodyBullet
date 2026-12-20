@@ -21,7 +21,6 @@ namespace BloodyBullet.Player
         readonly Collider[] buffer = new Collider[16];
         InputAction interactAction;
 
-        public bool InputEnabled { get; set; } = true;
         public EnemyHealth CurrentTarget { get; private set; }
 
         /// <summary>Raised after a successful execution (for hitstop, shake, VFX).</summary>
@@ -36,7 +35,7 @@ namespace BloodyBullet.Player
 
         void Update()
         {
-            CurrentTarget = InputEnabled ? FindTarget() : null;
+            CurrentTarget = FindTarget();
             if (CurrentTarget != null && interactAction.WasPressedThisFrame()) Execute(CurrentTarget);
         }
 

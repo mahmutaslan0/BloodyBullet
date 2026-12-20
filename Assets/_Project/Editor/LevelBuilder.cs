@@ -27,7 +27,8 @@ namespace BloodyBullet.Editor
         [MenuItem("BloodyBullet/Build Levels (Bolum 1-3)", priority = 1)]
         public static void BuildAll()
         {
-            foreach (var level in new LevelBuilder[] { new Bolum3(), new Bolum2(), new Bolum1() }) level.Build(); // ends with Bolum 1 open
+            foreach (var level in new LevelBuilder[] { new Bolum3(), new Bolum2(), new Bolum1() }) level.Build();
+            UIBuilder.BuildMainMenu(new Bolum3().BuildLevel); // ends with the menu open
         }
 
         void Build() =>
@@ -53,7 +54,7 @@ namespace BloodyBullet.Editor
 
         // ---------- Static geometry (baked into the NavMesh) ----------
 
-        Transform BuildLevel()
+        internal Transform BuildLevel()
         {
             dungeon = AssetDatabase.LoadAssetAtPath<Material>(LevelPropsBuilder.DungeonMaterialPath);
             SetMood();

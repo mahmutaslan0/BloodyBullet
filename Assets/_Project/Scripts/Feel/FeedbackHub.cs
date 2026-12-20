@@ -103,7 +103,7 @@ namespace BloodyBullet.Feel
         {
             Time.timeScale = timeScale;
             yield return new WaitForSecondsRealtime(duration);
-            Time.timeScale = 1f;
+            if (Time.timeScale > 0f) Time.timeScale = 1f; // stay paused if the pause menu opened meanwhile
             hitstopRoutine = null;
         }
 

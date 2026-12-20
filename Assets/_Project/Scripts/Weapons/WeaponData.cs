@@ -5,6 +5,9 @@ namespace BloodyBullet.Weapons
     [CreateAssetMenu(menuName = "BloodyBullet/Weapon Data", fileName = "WD_NewWeapon")]
     public class WeaponData : ScriptableObject
     {
+        public string displayName;
+        public AudioClip shotSound;
+        [Range(0.3f, 2f)] public float shotPitch = 1f;
         [Min(0f)] public float bloodCost = 4f;
         [Min(0f)] public float damage = 25f;
         [Min(0.01f)] public float fireInterval = 0.18f;

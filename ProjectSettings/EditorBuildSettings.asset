@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/AnaMenu.unity
+    guid: 41b5dcf08a1bc57448469d8d4eea03ba
+  - enabled: 1
     path: Assets/_Project/Scenes/Bolum_1.unity
     guid: f94598af297bf60408293a7c9fe6b6c9
   - enabled: 1
