@@ -10,6 +10,8 @@ namespace BloodyBullet.Weapons
         [Min(0.01f)] public float fireInterval = 0.18f;
         [Min(1f)] public float range = 80f;
         [Min(0f)] public float impactForce = 6f;
+        [Tooltip("Multiplies screen shake, recoil and viewmodel kick.")]
+        [Min(0f)] public float kick = 1f;
         public LayerMask hitMask = ~0;
     }
 }

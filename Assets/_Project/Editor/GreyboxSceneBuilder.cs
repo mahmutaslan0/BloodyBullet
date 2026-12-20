@@ -21,10 +21,10 @@ namespace BloodyBullet.Editor
     public static class GreyboxSceneBuilder
     {
         const string ScenePath = "Assets/_Project/Scenes/Greybox_Test.unity";
-        const string WeaponPath = "Assets/_Project/Data/WD_BloodPistol.asset";
         const string ProfilePath = "Assets/_Project/Data/VP_Game.asset";
-        // Placeholder viewmodel from KayKit Skeletons; swap for another credited weapon model any time.
-        const string ViewModelPath = "Assets/ThirdParty/KayKit_Skeletons/Skeleton_Crossbow.fbx";
+        // Placeholder viewmodels from KayKit Skeletons; swap for other credited weapon models any time.
+        const string PistolModel = "Assets/ThirdParty/KayKit_Skeletons/Skeleton_Crossbow.fbx";
+        public const string ShotgunModel = "Assets/ThirdParty/KayKit_Skeletons/Skeleton_Quiver.fbx";
 
         [MenuItem("BloodyBullet/Build Greybox Test Scene")]
         public static void Build()
@@ -36,13 +36,12 @@ namespace BloodyBullet.Editor
             if (defaultCam != null) Object.DestroyImmediate(defaultCam); // the player brings its own camera
 
             var level = BuildLevel();
-            var rig = BuildPlayer(GetOrCreateWeapon());
+            var rig = BuildPlayer();
             BuildFeedback(rig);
 
             var hud = new GameObject("HUD").AddComponent<DebugBloodHUD>();
             SetRef(hud, "blood", rig.Blood);
             SetRef(hud, "execute", rig.Execute);
-            SetRef(hud, "gun", rig.Gun);
             var gm = new GameObject("GameManager").AddComponent<GameManager>();
             SetRef(gm, "playerBlood", rig.Blood);
 
@@ -57,6 +56,7 @@ namespace BloodyBullet.Editor
             // Two dummies near the start for shooting practice, enemies further in.
             CreateDummy(new Vector3(-6f, 0f, 6f));
             CreateDummy(new Vector3(8f, 0f, 4f));
+            PlaceProp(LevelPropsBuilder.ShotgunPickupPath, null, new Vector3(3f, 0.9f, 3f), Quaternion.identity);
             SpawnEnemies(EnemyPrefabBuilder.GhoulPrefabPath, new Vector3(-8f, 0f, 20f), new Vector3(0f, 0f, 23f), new Vector3(8f, 0f, 20f));
             SpawnEnemies(EnemyPrefabBuilder.CultistPrefabPath, new Vector3(-10f, 0f, 28f), new Vector3(10f, 0f, 28f));
 
@@ -134,13 +134,12 @@ namespace BloodyBullet.Editor
             public GameObject Root;
             public BloodResource Blood;
             public FPSController Controller;
-            public BloodGun Gun;
             public ExecuteAbility Execute;
             public CinemachineCamera Vcam;
             public Camera OutputCamera;
         }
 
-        static PlayerRig BuildPlayer(WeaponData weapon)
+        static PlayerRig BuildPlayer()
         {
             var rig = new PlayerRig();
             var player = rig.Root = new GameObject("Player");
@@ -176,47 +175,22 @@ namespace BloodyBullet.Editor
             var controller = rig.Controller = player.AddComponent<FPSController>();
             SetRef(controller, "cameraPivot", pivotGo.transform);
 
-            var gun = rig.Gun = pivotGo.AddComponent<BloodGun>();
-            SetRef(gun, "data", weapon);
-            SetRef(gun, "blood", blood);
-            SetRef(gun, "aimOrigin", pivotGo.transform);
-
             // Viewmodel: lives under the real camera so it shakes with the view.
             var holder = new GameObject("WeaponHolder").transform;
             holder.SetParent(camGo.transform, false);
             holder.localPosition = new Vector3(0.22f, -0.2f, 0.4f);
             var feel = holder.gameObject.AddComponent<WeaponFeel>();
             SetRef(feel, "controller", controller);
-            SetRef(feel, "gun", gun);
 
-            var weaponModel = AssetDatabase.LoadAssetAtPath<GameObject>(ViewModelPath);
-            if (weaponModel != null)
-            {
-                var vm = (GameObject)PrefabUtility.InstantiatePrefab(weaponModel, holder);
-                vm.name = "ViewModel";
-                vm.transform.localScale = Vector3.one * 0.6f;
-                var skeletonMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/M_Skeleton.mat");
-                foreach (var r in vm.GetComponentsInChildren<Renderer>())
-                {
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    if (skeletonMat != null) r.sharedMaterial = skeletonMat;
-                }
-            }
-
-            var muzzle = new GameObject("Muzzle").transform;
-            muzzle.SetParent(holder, false);
-            muzzle.localPosition = new Vector3(0f, 0.05f, 0.35f);
-            SetRef(gun, "muzzle", muzzle);
-
-            var flashPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.MuzzleFlashPath);
-            if (flashPrefab != null)
-            {
-                var flash = (GameObject)PrefabUtility.InstantiatePrefab(flashPrefab, muzzle);
-                SetRef(gun, "muzzleFlash", flash.GetComponent<ParticleSystem>());
-            }
-            SetRef(gun, "tracerPrefab", AssetDatabase.LoadAssetAtPath<BulletTracer>(VFXBuilder.TracerPath));
-            SetRef(gun, "surfaceImpactPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.SurfaceImpactPath));
-            SetRef(gun, "fleshImpactPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.BloodSprayPath));
+            var pistol = AddWeapon<BloodGun>(rig, pivotGo.transform, holder, "WD_BloodPistol", PistolModel, 0.6f, 0f);
+            pistol.Owned = true;
+            var shotgun = AddWeapon<BloodShotgun>(rig, pivotGo.transform, holder, "WD_BloodShotgun", ShotgunModel, 0.4f, 80f);
+            var inventory = new SerializedObject(player.AddComponent<WeaponInventory>());
+            var slots = inventory.FindProperty("weapons");
+            slots.arraySize = 2;
+            slots.GetArrayElementAtIndex(0).objectReferenceValue = pistol;
+            slots.GetArrayElementAtIndex(1).objectReferenceValue = shotgun;
+            inventory.ApplyModifiedPropertiesWithoutUndo();
 
             var exec = rig.Execute = player.AddComponent<ExecuteAbility>();
             SetRef(exec, "blood", blood);
@@ -235,7 +209,6 @@ namespace BloodyBullet.Editor
             var hub = hubGo.AddComponent<FeedbackHub>();
             SetRef(hub, "vcam", rig.Vcam);
             SetRef(hub, "blood", rig.Blood);
-            SetRef(hub, "gun", rig.Gun);
             SetRef(hub, "execute", rig.Execute);
             SetRef(hub, "controller", rig.Controller);
 
@@ -260,7 +233,6 @@ namespace BloodyBullet.Editor
             src.spatialBlend = 0f;
             var audio = audioGo.AddComponent<AudioFeedback>();
             SetRef(audio, "blood", rig.Blood);
-            SetRef(audio, "gun", rig.Gun);
             SetRef(audio, "execute", rig.Execute);
             SetRef(audio, "vignette", vignette);
         }
@@ -316,14 +288,35 @@ namespace BloodyBullet.Editor
             return go.transform;
         }
 
-        static WeaponData GetOrCreateWeapon()
+        /// <summary>One weapon = one child of the holder with its own model, muzzle and data asset.</summary>
+        static T AddWeapon<T>(PlayerRig rig, Transform aim, Transform holder, string dataName, string modelPath, float scale, float pitch) where T : Weapon
         {
-            var data = AssetDatabase.LoadAssetAtPath<WeaponData>(WeaponPath);
-            if (data != null) return data;
-            data = ScriptableObject.CreateInstance<WeaponData>();
-            AssetDatabase.CreateAsset(data, WeaponPath);
-            AssetDatabase.SaveAssets();
-            return data;
+            var weapon = new GameObject(typeof(T).Name).AddComponent<T>();
+            weapon.transform.SetParent(holder, false);
+
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath), weapon.transform);
+            model.transform.localScale = Vector3.one * scale;
+            model.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            foreach (var r in model.GetComponentsInChildren<Renderer>())
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/M_Skeleton.mat");
+            }
+
+            var muzzle = new GameObject("Muzzle").transform;
+            muzzle.SetParent(weapon.transform, false);
+            muzzle.localPosition = new Vector3(0f, 0.05f, 0.35f);
+            var flash = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.MuzzleFlashPath), muzzle);
+
+            SetRef(weapon, "data", AssetDatabase.LoadAssetAtPath<WeaponData>($"Assets/_Project/Data/{dataName}.asset"));
+            SetRef(weapon, "blood", rig.Blood);
+            SetRef(weapon, "aimOrigin", aim);
+            SetRef(weapon, "muzzle", muzzle);
+            SetRef(weapon, "muzzleFlash", flash.GetComponent<ParticleSystem>());
+            SetRef(weapon, "tracerPrefab", AssetDatabase.LoadAssetAtPath<BulletTracer>(VFXBuilder.TracerPath));
+            SetRef(weapon, "surfaceImpactPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.SurfaceImpactPath));
+            SetRef(weapon, "fleshImpactPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(VFXBuilder.BloodSprayPath));
+            return weapon;
         }
 
         static void SetRef(Object target, string field, Object value)

@@ -73,7 +73,7 @@ namespace BloodyBullet.Core
             var p = playerBlood.gameObject;
             if (p.TryGetComponent(out FPSController move)) move.InputEnabled = false;
             if (p.TryGetComponent(out ExecuteAbility exec)) exec.InputEnabled = false;
-            foreach (var gun in p.GetComponentsInChildren<BloodGun>()) gun.InputEnabled = false;
+            if (p.TryGetComponent(out WeaponInventory weapons)) weapons.enabled = false;
         }
 
         void Update()

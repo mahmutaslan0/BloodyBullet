@@ -18,7 +18,6 @@ namespace BloodyBullet.Feel
         [Header("References")]
         [SerializeField] CinemachineCamera vcam;
         [SerializeField] BloodResource blood;
-        [SerializeField] BloodGun gun;
         [SerializeField] ExecuteAbility execute;
         [SerializeField] FPSController controller;
 
@@ -55,7 +54,7 @@ namespace BloodyBullet.Feel
 
         void OnEnable()
         {
-            if (gun != null) gun.Fired += OnFired;
+            Weapon.Fired += OnFired;
             if (blood != null) blood.Damaged += OnHurt;
             if (execute != null) execute.Executed += OnExecuted;
             EnemyHealth.AnyDied += OnEnemyDied;
@@ -63,7 +62,7 @@ namespace BloodyBullet.Feel
 
         void OnDisable()
         {
-            if (gun != null) gun.Fired -= OnFired;
+            Weapon.Fired -= OnFired;
             if (blood != null) blood.Damaged -= OnHurt;
             if (execute != null) execute.Executed -= OnExecuted;
             EnemyHealth.AnyDied -= OnEnemyDied;
@@ -106,11 +105,11 @@ namespace BloodyBullet.Feel
 
         // ---------- Event handlers ----------
 
-        void OnFired(RaycastHit hit, bool didHit)
+        void OnFired(WeaponData weapon, bool hitEnemy)
         {
-            Shake(shootShake);
-            FovKick(shootFovKick);
-            if (controller != null) controller.AddRecoil(shootRecoilPitch, shootRecoilYaw);
+            Shake(shootShake * weapon.kick);
+            FovKick(shootFovKick * weapon.kick);
+            if (controller != null) controller.AddRecoil(shootRecoilPitch * weapon.kick, shootRecoilYaw * weapon.kick);
         }
 
         void OnHurt(float amount)

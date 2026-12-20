@@ -1,7 +1,7 @@
 # BloodyBullet: İlerleme Kaydı
 
 Bu dosya projede nerede kaldığımızı gösterir. Her çalışma oturumunun sonunda güncellenir.
-Son güncelleme: 10 Kasım 2026
+Son güncelleme: 20 Aralık 2026
 
 ## Proje özeti
 - **Ders:** Unity dersi vize ve final projesi. Ekip 3 kişi, vizeye yaklaşık 2 hafta var.
@@ -33,6 +33,10 @@ Son güncelleme: 10 Kasım 2026
 - **İnfaz:** Canı %30'un altına inen düşman parlıyor. Oyuncu E'ye basarak onu infaz edebiliyor ve +25 kan kazanıyor.
 - **Ölüm ekranı:** Kan bitince "KANIN TÜKENDİ" ekranı çıkıyor. R tuşu bölümü yeniden başlatıyor.
 - **Geçici arayüz:** IMGUI ile çizilen hata ayıklama ekranında kan barı, nişangah, infaz yazısı ve isabet işareti var.
+
+- **Silah sistemi (final):** Ortak kod soyut `Weapon` sınıfında: kan harcama, atış hızı, ışın atma. `BloodGun` ve `BloodShotgun` ondan türer ve yalnızca `Shoot()` yazar. `WeaponInventory` silahları tutar, 1 ve 2 tuşları silah değiştirir.
+- **Kan Saçması:** 15 kan harcar, 6 derecelik konide 8 saçma atar. Her saçma 11 hasar verir. Yerden alınır.
+- **Toplanan eşyalar:** Ortak kod soyut `Pickup` sınıfında. `WeaponPickup` ondan türer.
 
 ### 3. Düşmanlar
 - **Ortak yapay zeka:** Tüm düşmanlar aynı durum makinesini kullanıyor: Bekle, Kovala, Saldır, Sersemle ve Öl.
@@ -67,6 +71,16 @@ Unity menüsündeki **BloodyBullet** başlığı altında şu komutlar var:
 - **Bölüm sonu:** Çıkışa girilince "BÖLÜM TAMAMLANDI" ekranı çıkar ve süreyle öldürülen düşman sayısını gösterir. Enter sonraki sahneye geçer. Son sahnedeysen ilk sahneye döner. R bölümü tekrarlar.
 - **Kan sunağı (`BloodAltar`):** Tek kullanımlıktır. Oyuncu yakına gelip sunağa bakınca E ile +60 kan alır. Kan doluysa kullanılamaz, böylece boşa harcanmaz. Yakında infaz edilebilir bir düşman varsa E infaz eder.
 - **Ses yuvaları:** Altar Use ve Level Complete yuvaları eklendi, ikisi de şimdilik boş.
+
+## Final planı
+Sade sürüm (`origin/main`) hocaya teslim edildi. Final, 10 Kasım'daki tam sürümün üzerine `final` dalında yapılıyor. İki dal birleştirilmeyecek.
+Kural: en az satır kod, en çok kalıtım. Ortak kod üst sınıfta durur, yeni silah ve düşmanlar ondan türer.
+Doom'dan uyarlanan özellikler, yapım sırasıyla:
+- [x] Silah değiştirme ve Kan Saçması.
+- [ ] Patlayan kan fıçıları, anahtar ve kilitli kapı.
+- [ ] Bölüm 1.
+- [ ] Zırhlı Şövalye, Gölge, Kan Arbaleti ve Bölüm 2.
+- [ ] Mini boss.
 
 ## Şu an nerede kaldık
 Son güncelleme: 10 Kasım 2026 (Çağan)

@@ -1,5 +1,6 @@
 using BloodyBullet.Core;
 using BloodyBullet.Level;
+using BloodyBullet.Pickups;
 using BloodyBullet.Player;
 using BloodyBullet.Weapons;
 using UnityEngine;
@@ -14,7 +15,6 @@ namespace BloodyBullet.UI
     {
         [SerializeField] BloodResource blood;
         [SerializeField] ExecuteAbility execute;
-        [SerializeField] BloodGun gun;
         [SerializeField] float hitMarkerDuration = 0.12f;
 
         [SerializeField] float messageDuration = 2.5f;
@@ -29,24 +29,25 @@ namespace BloodyBullet.UI
         {
             if (blood == null) blood = FindAnyObjectByType<BloodResource>();
             if (execute == null) execute = FindAnyObjectByType<ExecuteAbility>();
-            if (gun == null) gun = FindAnyObjectByType<BloodGun>();
             pixel = Texture2D.whiteTexture;
         }
 
         void OnEnable()
         {
-            if (gun != null) gun.Fired += OnFired;
+            Weapon.Fired += OnFired;
             LevelExit.Blocked += OnExitBlocked;
             LevelExit.Opened += OnExitOpened;
             BloodAltar.AnyUsed += OnAltarUsed;
+            Pickup.Collected += ShowMessage;
         }
 
         void OnDisable()
         {
-            if (gun != null) gun.Fired -= OnFired;
+            Weapon.Fired -= OnFired;
             LevelExit.Blocked -= OnExitBlocked;
             LevelExit.Opened -= OnExitOpened;
             BloodAltar.AnyUsed -= OnAltarUsed;
+            Pickup.Collected -= ShowMessage;
         }
 
         void OnExitBlocked(int remaining) => ShowMessage($"Çıkış mühürlü. Önce {remaining} düşmanı öldür.");
@@ -59,9 +60,9 @@ namespace BloodyBullet.UI
             messageUntil = Time.unscaledTime + messageDuration;
         }
 
-        void OnFired(RaycastHit hit, bool didHit)
+        void OnFired(WeaponData weapon, bool hitEnemy)
         {
-            if (didHit && hit.collider.GetComponentInParent<IDamageable>() is IDamageable d && !ReferenceEquals(d, blood))
+            if (hitEnemy)
                 hitMarkerUntil = Time.unscaledTime + hitMarkerDuration;
         }
 

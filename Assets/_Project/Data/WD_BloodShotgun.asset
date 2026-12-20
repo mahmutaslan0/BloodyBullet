@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3983b58bb36eda641882ee867cf4be12, type: 3}
+  m_Name: WD_BloodShotgun
+  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Weapons.WeaponData
+  bloodCost: 15
+  damage: 11
+  fireInterval: 0.9
+  range: 30
+  impactForce: 2
+  kick: 3
+  hitMask:
+    serializedVersion: 2
+    m_Bits: 4294967295

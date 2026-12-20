@@ -11,7 +11,6 @@ namespace BloodyBullet.Weapons
     public class WeaponFeel : MonoBehaviour
     {
         [SerializeField] FPSController controller;
-        [SerializeField] BloodGun gun;
 
         [Header("Sway")]
         [SerializeField] float swayAmount = 0.0015f;
@@ -41,13 +40,13 @@ namespace BloodyBullet.Weapons
             lookAction = InputSystem.actions.FindAction("Player/Look", true);
         }
 
-        void OnEnable() { if (gun != null) gun.Fired += OnFired; }
-        void OnDisable() { if (gun != null) gun.Fired -= OnFired; }
+        void OnEnable() { Weapon.Fired += OnFired; }
+        void OnDisable() { Weapon.Fired -= OnFired; }
 
-        void OnFired(RaycastHit hit, bool didHit)
+        void OnFired(WeaponData weapon, bool hitEnemy)
         {
-            recoilPos += Vector3.back * kickBack;
-            recoilPitch += kickPitch;
+            recoilPos += Vector3.back * (kickBack * weapon.kick);
+            recoilPitch += kickPitch * weapon.kick;
         }
 
         void Update()

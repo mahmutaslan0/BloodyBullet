@@ -1,5 +1,6 @@
 using System.Linq;
 using BloodyBullet.Level;
+using BloodyBullet.Pickups;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -19,6 +20,7 @@ namespace BloodyBullet.Editor
 
         public const string AltarPrefabPath = "Assets/_Project/Prefabs/Prop_BloodAltar.prefab";
         public const string ExitPrefabPath = "Assets/_Project/Prefabs/Prop_LevelExit.prefab";
+        public const string ShotgunPickupPath = "Assets/_Project/Prefabs/Pickup_Shotgun.prefab";
         public const string DungeonMaterialPath = "Assets/_Project/Materials/M_Dungeon.mat";
 
         static readonly Color BloodLight = new(1f, 0.12f, 0.06f);
@@ -32,8 +34,24 @@ namespace BloodyBullet.Editor
 
             Save(BuildAltar(dungeon, glow), AltarPrefabPath);
             Save(BuildExit(dungeon, glow), ExitPrefabPath);
+            Save(BuildPickup<WeaponPickup>(GreyboxSceneBuilder.ShotgunModel, "Assets/_Project/Materials/M_Skeleton.mat", "KAN SAÇMASI ALINDI  [2]"), ShotgunPickupPath);
             AssetDatabase.SaveAssets();
-            Debug.Log("[BloodyBullet] Level props built: " + AltarPrefabPath + ", " + ExitPrefabPath);
+            Debug.Log("[BloodyBullet] Level props built: altar, exit, shotgun pickup");
+        }
+
+        // ---------- Pickups ----------
+
+        static GameObject BuildPickup<T>(string modelPath, string materialPath, string message) where T : Pickup
+        {
+            var root = new GameObject(typeof(T).Name);
+            var trigger = root.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.radius = 1f;
+            Model(modelPath, "Model", root.transform, 0.8f, AssetDatabase.LoadAssetAtPath<Material>(materialPath), out _);
+            var so = new SerializedObject(root.AddComponent<T>());
+            so.FindProperty("message").stringValue = message;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return root;
         }
 
         // ---------- Blood altar ----------

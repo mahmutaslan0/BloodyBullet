@@ -18,7 +18,6 @@ namespace BloodyBullet.Feel
     {
         [Header("References")]
         [SerializeField] BloodResource blood;
-        [SerializeField] BloodGun gun;
         [SerializeField] ExecuteAbility execute;
         [SerializeField] BloodVignette vignette;
 
@@ -51,7 +50,8 @@ namespace BloodyBullet.Feel
 
         void OnEnable()
         {
-            if (gun != null) { gun.Fired += OnFired; gun.DryFired += OnDryFired; }
+            Weapon.Fired += OnFired;
+            Weapon.DryFired += OnDryFired;
             if (blood != null) blood.Damaged += OnHurt;
             if (execute != null) execute.Executed += OnExecuted;
             if (vignette != null) vignette.Beat += OnBeat;
@@ -63,7 +63,8 @@ namespace BloodyBullet.Feel
 
         void OnDisable()
         {
-            if (gun != null) { gun.Fired -= OnFired; gun.DryFired -= OnDryFired; }
+            Weapon.Fired -= OnFired;
+            Weapon.DryFired -= OnDryFired;
             if (blood != null) blood.Damaged -= OnHurt;
             if (execute != null) execute.Executed -= OnExecuted;
             if (vignette != null) vignette.Beat -= OnBeat;
@@ -76,12 +77,10 @@ namespace BloodyBullet.Feel
         void OnAltarUsed(BloodAltar altar) => Play(altarUse);
         void OnLevelComplete(LevelExit exit) => Play(levelComplete);
 
-        void OnFired(RaycastHit hit, bool didHit)
+        void OnFired(WeaponData weapon, bool hitEnemy)
         {
             Play(shoot, shootVolume);
-            if (!didHit) return;
-            bool flesh = hit.collider.GetComponentInParent<IDamageable>() != null;
-            Play(flesh ? fleshHit : surfaceHit, 0.6f);
+            Play(hitEnemy ? fleshHit : surfaceHit, 0.6f);
         }
 
         float nextDryFire;
