@@ -10,7 +10,6 @@ public class BossAI : RangedEnemyAI {
     protected override bool Staggers => false;
 
     protected override void OnEnter(State next) {
-        base.OnEnter(next);
         Active = this;
         if (enraged || health.Normalized > 0.5f) return;
         enraged = true;
@@ -19,7 +18,7 @@ public class BossAI : RangedEnemyAI {
             Instantiate(minionPrefab, transform.position + Quaternion.Euler(0f, i * 120f, 0f) * Vector3.forward * 2.5f, transform.rotation);
     }
 
-    protected override void Fire() {
+    protected override void PerformAttack(float dist) { // tek mermi yerine 60 derecelik yelpaze
         for (int i = 0; i < 5; i++) Launch(60f * (i / 4f - 0.5f));
     }
 }

@@ -15,6 +15,8 @@ public abstract class EnemyBrain : MonoBehaviour {
     protected BloodResource player;
     protected State state;
     protected float stateTimer;
+    float nextAttackTime;
+    bool attackDone;
 
     protected virtual bool Staggers => true; // ağır düşmanlar bunu false yapar, vurulunca durmaz
 
@@ -40,11 +42,21 @@ public abstract class EnemyBrain : MonoBehaviour {
         float dist = Vector3.Distance(transform.position, player.transform.position);
         if (state == State.Idle) { if (dist <= data.detectRange && CanSeePlayer()) Enter(State.Chase); }
         else if (state == State.Stunned) { if (stateTimer >= data.hitStunDuration) Enter(State.Chase); }
-        else Tick(dist);
+        else if (state == State.Chase) Chase(dist);
+        else { // Attack: oyuncuya dön, vuruş anında saldırıyı bir kez uygula, bitince kovalamaya dön
+            FacePlayer();
+            if (!attackDone && stateTimer >= HitTime) { attackDone = true; PerformAttack(dist); }
+            if (stateTimer >= AttackEnd) Enter(State.Chase);
+        }
     }
 
-    protected abstract void Tick(float distanceToPlayer); // Chase ve Attack durumlarında her kare
+    // Alt sınıfların cevapladığı sorular:
+    protected abstract void Chase(float dist);         // kovalarken nasıl hareket eder, ne zaman saldırır
+    protected abstract float HitTime { get; }           // saldırı başladıktan kaç saniye sonra vurur
+    protected abstract float AttackEnd { get; }         // saldırı kaç saniye sürer
+    protected abstract void PerformAttack(float dist);  // vuruş anında ne olur
     protected virtual void OnEnter(State next) { }
+    protected bool AttackReady => Time.time >= nextAttackTime;
 
     protected void Enter(State next, bool force = false) {
         if (state == next && !force) return;
@@ -53,6 +65,11 @@ public abstract class EnemyBrain : MonoBehaviour {
         if (!agent.isOnNavMesh) return;
         agent.isStopped = next != State.Chase; // sadece kovalarken yürür
         if (agent.isStopped) agent.velocity = Vector3.zero;
+        if (next == State.Attack) {
+            attackDone = false;
+            nextAttackTime = Time.time + data.attackCooldown;
+            animator.SetTrigger("Attack");
+        }
         OnEnter(next);
     }
 

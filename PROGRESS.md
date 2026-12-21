@@ -93,7 +93,10 @@ Son güncelleme: 21 Aralık 2026 (`kisaltma` dalı)
 - **Kod kısaltma sürüyor.** Çalışma `final`'den açılan `kisaltma` dalında yapılıyor. Özellik ve oyun hissi değişmiyor.
   - Adım 1: editör builder'ları, testler, TrainingDummy ve Greybox_Test silindi (toplam 4199 satırdan 1989 + 63 + 42 satır gitti).
   - Adım 2: oyun script'leri 2147 → 1221 satır. Namespace'ler kalktı, sahnelerde aynı olan ayarlar sabit oldu, ölü kod silindi, BloodPool BloodResource'a katıldı. Batchmode'da doğrulandı: derleme hatası yok, eksik script yok, butonlar ve 12 ses yuvası bağlı.
-  - **Sıradaki:** Oyunda elle test. Sonra düşman saldırı akışını EnemyBrain'de birleştirmek ve FeedbackHub ile AudioFeedback'i tek sınıf yapmak.
+  - Adım 2 oyunda elle test edildi, sorun yok.
+  - Adım 3: ortak saldırı akışı (başla, vuruş anında bir kez uygula, bitince kovala) EnemyBrain'e taşındı. Alt sınıflar sadece `Chase`, `HitTime`, `AttackEnd` ve `PerformAttack` yazar. Toplam 1212 satır.
+  - FeedbackHub ve AudioFeedback bilerek ayrı bırakıldı: farklı objelerdeler, birleştirmek 3 sahnede yeniden bağlama ister, kazanç ~20 satır.
+  - **Sıradaki:** Adım 3'ü oyunda test etmek (düşman saldırıları, boss), sonra `kisaltma` dalını `final`'e almak.
 
 Önceki kayıt: 10 Kasım 2026 (Çağan)
 Son güncelleme: 10 Kasım 2026 (Çağan)

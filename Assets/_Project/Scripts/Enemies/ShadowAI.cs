@@ -6,7 +6,6 @@ public class ShadowAI : MeleeEnemyAI {
     }
 
     protected override void OnEnter(State next) {
-        base.OnEnter(next);
         GetComponent<EnemyVisuals>().Fade = next is State.Attack or State.Stunned ? 0f : 0.5f;
     }
 }
