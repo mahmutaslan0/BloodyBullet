@@ -4931,7 +4931,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 83f93da0b4e349a89fa389de4afa4891, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Weapons.Projectile
+  m_EditorClassIdentifier: BloodyBullet::Projectile
   radius: 0.15
   lifetime: 6
   hitMask:

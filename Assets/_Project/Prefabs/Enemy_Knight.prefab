@@ -126,7 +126,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c689ba24b2b4d99419d47d42e3f6e43c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Enemies.EnemyHealth
+  m_EditorClassIdentifier: BloodyBullet::EnemyHealth
   maxHealth: 220
   executeThreshold: 0.3
 --- !u!114 &977349913634103332
@@ -140,7 +140,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4faa35394aff31d4e87a344eb453ca4a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Enemies.KnightAI
+  m_EditorClassIdentifier: BloodyBullet::KnightAI
   data: {fileID: 11400000, guid: 4b8b27e5c46bb1049aa9be8f8d46f424, type: 2}
   animator: {fileID: 5350548875351332500}
   eye: {fileID: 1230236087283580051}
@@ -158,7 +158,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e77506e195a14431ba68c08a4ec86520, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Enemies.EnemyVisuals
+  m_EditorClassIdentifier: BloodyBullet::EnemyVisuals
   flashDuration: 0.1
   dissolveDelay: 0.6
   dissolveDuration: 1.2
@@ -176,7 +176,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cd64ea1b33d2483c979b20984e606a1d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Enemies.EnemyDeathDrops
+  m_EditorClassIdentifier: BloodyBullet::EnemyDeathDrops
   deathVfxPrefab: {fileID: 3880746302141097960, guid: 4b1512c4d6eff8f4698c4896ea0b3293, type: 3}
   orbPrefab: {fileID: 4331754424522412656, guid: 87b441cf7f7abee4991dc10e60f5ba54, type: 3}
   orbCount: 6

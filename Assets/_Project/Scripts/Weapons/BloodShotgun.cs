@@ -1,18 +1,8 @@
-using UnityEngine;
-
-namespace BloodyBullet.Weapons
-{
-    /// <summary>Kan Saçması: many weak rays in a cone, deadly up close.</summary>
-    public class BloodShotgun : Weapon
-    {
-        [SerializeField] int pellets = 8;
-        [SerializeField] float spread = 6f;
-
-        protected override bool Shoot()
-        {
-            bool hitEnemy = false;
-            for (int i = 0; i < pellets; i++) hitEnemy |= ShootRay(spread);
-            return hitEnemy;
-        }
+// Kan Saçması: koni içinde 8 zayıf ışın, yakında öldürücü.
+public class BloodShotgun : Weapon {
+    protected override bool Shoot() {
+        bool hitEnemy = false;
+        for (int i = 0; i < 8; i++) hitEnemy |= ShootRay(6f);
+        return hitEnemy;
     }
 }

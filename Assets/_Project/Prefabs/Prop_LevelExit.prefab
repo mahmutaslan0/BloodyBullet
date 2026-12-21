@@ -255,7 +255,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2572678c89564104498d1a4976fb405a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Level.LevelExit
+  m_EditorClassIdentifier: BloodyBullet::LevelExit
   requireClear: 1
   portal: {fileID: 2607177740968774570}
   portalLight: {fileID: 2746492302385429884}

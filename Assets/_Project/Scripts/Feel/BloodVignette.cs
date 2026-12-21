@@ -1,84 +1,39 @@
 using System;
-using BloodyBullet.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-namespace BloodyBullet.Feel
-{
-    /// <summary>
-    /// Screen-edge blood feedback. Low blood darkens the edges with a heartbeat pulse,
-    /// and taking damage flashes them.
-    ///
-    /// Drives the URP Vignette override now, and publishes global shader values
-    /// (_BloodLow, _BloodPulse, _DamageFlash) for the SG_BloodVignette full-screen graph.
-    /// </summary>
-    public class BloodVignette : MonoBehaviour
-    {
-        [SerializeField] Volume volume;
-        [SerializeField] BloodResource blood;
+// Ekran kenarındaki kan: kan azaldıkça kenarlar kararır ve kalp atışıyla nabız atar, hasar alınca parlar.
+// URP Vignette'ini sürer ve SG_BloodVignette tam ekran shader'ına üç global değer gönderir.
+public class BloodVignette : MonoBehaviour {
+    const float BaseIntensity = 0.25f, LowBloodIntensity = 0.45f, LowThreshold = 0.35f, FlashIntensity = 0.25f;
+    [SerializeField] Volume volume;
+    [SerializeField] BloodResource blood;
+    Vignette vignette;
+    float flash, phase;
 
-        [Header("Vignette")]
-        [SerializeField] Color color = new(0.35f, 0f, 0.02f);
-        [SerializeField, Range(0f, 1f)] float baseIntensity = 0.25f;
-        [SerializeField, Range(0f, 1f)] float lowBloodIntensity = 0.55f;
-        [Tooltip("Below this fraction of blood the low-blood effect starts.")]
-        [SerializeField, Range(0f, 1f)] float lowThreshold = 0.35f;
+    public event Action Beat; // kan azken her kalp atışında
+    public float LowBlood { get; private set; } // 0: kan yeterli, 1: neredeyse bitti
 
-        [Header("Heartbeat")]
-        [SerializeField] float calmBeatsPerSecond = 1f;
-        [SerializeField] float panicBeatsPerSecond = 2.2f;
+    void Start() {
+        if (volume.profile.TryGet(out vignette)) vignette.color.Override(new Color(0.35f, 0f, 0.02f)); // .profile kopyadır, asset değişmez
+        blood.Damaged += () => flash = 1f;
+    }
 
-        [Header("Damage flash")]
-        [SerializeField, Range(0f, 1f)] float damageFlashIntensity = 0.25f;
-        [SerializeField] float damageFlashDecay = 3f;
-
-        static readonly int BloodLowId = Shader.PropertyToID("_BloodLow");
-        static readonly int BloodPulseId = Shader.PropertyToID("_BloodPulse");
-        static readonly int DamageFlashId = Shader.PropertyToID("_DamageFlash");
-
-        /// <summary>Raised on each heartbeat while blood is low (sync the heartbeat sound to it).</summary>
-        public event Action Beat;
-
-        /// <summary>0 = enough blood, 1 = almost empty.</summary>
-        public float LowBlood { get; private set; }
-
-        Vignette vignette;
-        float flash, phase;
-
-        void Start()
-        {
-            if (volume != null && volume.profile.TryGet(out vignette)) // .profile clones, so the asset is untouched
-                vignette.color.Override(color);
-            if (blood != null) blood.Damaged += _ => flash = 1f;
+    void Update() {
+        float dt = Time.unscaledDeltaTime;
+        LowBlood = 1f - Mathf.Clamp01(blood.Normalized / LowThreshold);
+        phase += dt * Mathf.Lerp(1f, 2.2f, LowBlood); // kan azaldıkça kalp hızlanır
+        if (phase >= 1f) {
+            phase -= 1f;
+            if (LowBlood > 0f && !blood.IsEmpty) Beat?.Invoke();
         }
-
-        void Update()
-        {
-            float dt = Time.unscaledDeltaTime;
-            LowBlood = blood == null ? 0f : 1f - Mathf.Clamp01(blood.Normalized / lowThreshold);
-
-            phase += dt * Mathf.Lerp(calmBeatsPerSecond, panicBeatsPerSecond, LowBlood);
-            if (phase >= 1f)
-            {
-                phase -= 1f;
-                if (LowBlood > 0f && !blood.Pool.IsDepleted) Beat?.Invoke();
-            }
-            float pulse = LowBlood > 0f ? Mathf.Exp(-phase * 6f) : 0f; // sharp thump, slow release
-
-            flash = Mathf.MoveTowards(flash, 0f, damageFlashDecay * dt);
-
-            if (vignette != null)
-            {
-                float intensity = baseIntensity
-                                  + (lowBloodIntensity - baseIntensity) * LowBlood * (0.75f + 0.25f * pulse)
-                                  + damageFlashIntensity * flash;
-                vignette.intensity.Override(Mathf.Clamp01(intensity));
-            }
-
-            Shader.SetGlobalFloat(BloodLowId, LowBlood);
-            Shader.SetGlobalFloat(BloodPulseId, pulse);
-            Shader.SetGlobalFloat(DamageFlashId, flash);
-        }
+        float pulse = LowBlood > 0f ? Mathf.Exp(-phase * 6f) : 0f; // ani vuruş, yavaş sönüş
+        flash = Mathf.MoveTowards(flash, 0f, 3f * dt);
+        if (vignette != null)
+            vignette.intensity.Override(Mathf.Clamp01(BaseIntensity + (LowBloodIntensity - BaseIntensity) * LowBlood * (0.75f + 0.25f * pulse) + FlashIntensity * flash));
+        Shader.SetGlobalFloat("_BloodLow", LowBlood);
+        Shader.SetGlobalFloat("_BloodPulse", pulse);
+        Shader.SetGlobalFloat("_DamageFlash", flash);
     }
 }

@@ -163,5 +163,5 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8a600cef14b14aaa8b3f78c970fd814f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Weapons.BulletTracer
+  m_EditorClassIdentifier: BloodyBullet::BulletTracer
   duration: 0.07

@@ -1,20 +1,10 @@
 using UnityEngine;
 
-namespace BloodyBullet.Weapons
-{
-    [CreateAssetMenu(menuName = "BloodyBullet/Weapon Data", fileName = "WD_NewWeapon")]
-    public class WeaponData : ScriptableObject
-    {
-        public string displayName;
-        public AudioClip shotSound;
-        [Range(0.3f, 2f)] public float shotPitch = 1f;
-        [Min(0f)] public float bloodCost = 4f;
-        [Min(0f)] public float damage = 25f;
-        [Min(0.01f)] public float fireInterval = 0.18f;
-        [Min(1f)] public float range = 80f;
-        [Min(0f)] public float impactForce = 6f;
-        [Tooltip("Multiplies screen shake, recoil and viewmodel kick.")]
-        [Min(0f)] public float kick = 1f;
-        public LayerMask hitMask = ~0;
-    }
+// Silah ayarları (Data/WD_* dosyaları). Hasar, kan maliyeti ve atış hızı buradan ayarlanır.
+[CreateAssetMenu(menuName = "BloodyBullet/Weapon Data", fileName = "WD_NewWeapon")]
+public class WeaponData : ScriptableObject {
+    public string displayName;
+    public AudioClip shotSound;
+    public float shotPitch = 1f, bloodCost = 4f, damage = 25f, fireInterval = 0.18f, range = 80f, impactForce = 6f;
+    public float kick = 1f; // ekran sarsıntısı, bakış tepmesi ve silah tepmesinin çarpanı
 }

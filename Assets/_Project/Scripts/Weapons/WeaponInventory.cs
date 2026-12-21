@@ -1,41 +1,31 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace BloodyBullet.Weapons
-{
-    /// <summary>Holds the player's weapons. Number keys switch, Attack fires the current one.</summary>
-    public class WeaponInventory : MonoBehaviour
-    {
-        [SerializeField] Weapon[] weapons; // key 1 = first weapon
+// Oyuncunun silahları: 1-2-3 tuşları değiştirir, sol tık o anki silahı ateşler.
+public class WeaponInventory : MonoBehaviour {
+    [SerializeField] Weapon[] weapons; // 1 tuşu = ilk silah
+    InputAction attackAction;
+    public Weapon Current { get; private set; }
 
-        InputAction attackAction;
+    void Awake() {
+        attackAction = InputSystem.actions.FindAction("Player/Attack", true);
+        Select(0);
+    }
 
-        public Weapon Current { get; private set; }
+    void Update() {
+        for (int i = 0; i < weapons.Length; i++)
+            if (Keyboard.current[Key.Digit1 + i].wasPressedThisFrame) Select(i);
+        if (attackAction.IsPressed()) Current.TryFire();
+    }
 
-        void Awake()
-        {
-            attackAction = InputSystem.actions.FindAction("Player/Attack", true);
-            Select(0);
-        }
+    public void Give(int slot) { // silah pickup'ı çağırır
+        weapons[slot].Owned = true;
+        Select(slot);
+    }
 
-        void Update()
-        {
-            for (int i = 0; i < weapons.Length; i++)
-                if (Keyboard.current[Key.Digit1 + i].wasPressedThisFrame) Select(i);
-            if (attackAction.IsPressed()) Current.TryFire();
-        }
-
-        public void Give(int slot)
-        {
-            weapons[slot].Owned = true;
-            Select(slot);
-        }
-
-        void Select(int slot)
-        {
-            if (!weapons[slot].Owned) return;
-            Current = weapons[slot];
-            foreach (var w in weapons) w.gameObject.SetActive(w == Current);
-        }
+    void Select(int slot) {
+        if (!weapons[slot].Owned) return;
+        Current = weapons[slot];
+        foreach (var w in weapons) w.gameObject.SetActive(w == Current);
     }
 }

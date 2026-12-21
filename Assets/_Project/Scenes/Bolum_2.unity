@@ -537,7 +537,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1417247007}
-        m_TargetAssemblyTypeName: BloodyBullet.UI.PauseMenu, BloodyBullet
+        m_TargetAssemblyTypeName: PauseMenu, BloodyBullet
         m_MethodName: Resume
         m_Mode: 0
         m_Arguments:
@@ -5060,7 +5060,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ab604e802af96bc4b93d55b4467696b4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Level.PlayerTrigger
+  m_EditorClassIdentifier: BloodyBullet::PlayerTrigger
   message: "Solda anahtar, sa\u011Fda kan suna\u011F\u0131 var."
 --- !u!65 &275972512
 BoxCollider:
@@ -5574,7 +5574,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5f012d6b300549f3b2fb772a387a1b09, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Feel.FeedbackHub
+  m_EditorClassIdentifier: BloodyBullet::FeedbackHub
   vcam: {fileID: 351694426}
   blood: {fileID: 2029827923}
   execute: {fileID: 2029827927}
@@ -14184,7 +14184,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 432d5afdd00c0424c8d0cb24ef1f4a04, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Weapons.BloodShotgun
+  m_EditorClassIdentifier: BloodyBullet::BloodShotgun
   data: {fileID: 11400000, guid: 8aac367f1825e3d4fb3774ad986ab895, type: 2}
   blood: {fileID: 2029827923}
   aimOrigin: {fileID: 351694424}
@@ -15476,7 +15476,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 511387efe7dd4b3ea3b5f2201778998c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Core.GameManager
+  m_EditorClassIdentifier: BloodyBullet::GameManager
   panel: {fileID: 289835991}
   playerBlood: {fileID: 2029827923}
   title: {fileID: 711823751}
@@ -15719,7 +15719,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1417247007}
-        m_TargetAssemblyTypeName: BloodyBullet.UI.Menu, BloodyBullet
+        m_TargetAssemblyTypeName: Menu, BloodyBullet
         m_MethodName: Load
         m_Mode: 3
         m_Arguments:
@@ -19928,7 +19928,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 806287282}
-        m_TargetAssemblyTypeName: BloodyBullet.UI.Menu, BloodyBullet
+        m_TargetAssemblyTypeName: Menu, BloodyBullet
         m_MethodName: Restart
         m_Mode: 0
         m_Arguments:
@@ -25898,7 +25898,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1417247007}
-        m_TargetAssemblyTypeName: BloodyBullet.UI.Menu, BloodyBullet
+        m_TargetAssemblyTypeName: Menu, BloodyBullet
         m_MethodName: Restart
         m_Mode: 0
         m_Arguments:
@@ -26444,7 +26444,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ab604e802af96bc4b93d55b4467696b4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Level.PlayerTrigger
+  m_EditorClassIdentifier: BloodyBullet::PlayerTrigger
   message: Katakomplar. Yerdeki Kan Arbaletini al.
 --- !u!65 &1318424147
 BoxCollider:
@@ -27961,7 +27961,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 806287282}
-        m_TargetAssemblyTypeName: BloodyBullet.UI.Menu, BloodyBullet
+        m_TargetAssemblyTypeName: Menu, BloodyBullet
         m_MethodName: Next
         m_Mode: 0
         m_Arguments:
@@ -28413,7 +28413,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 09ccb1d342e645c4b5a636b0905f2e56, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Weapons.WeaponFeel
+  m_EditorClassIdentifier: BloodyBullet::WeaponFeel
   controller: {fileID: 2029827925}
   swayAmount: 0.0015
   maxSway: 0.05
@@ -28892,7 +28892,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: df111fa9837be744cb9ebee7facb9004, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.UI.PauseMenu
+  m_EditorClassIdentifier: BloodyBullet::PauseMenu
   panel: {fileID: 308153243}
 --- !u!114 &1417247008
 MonoBehaviour:
@@ -32903,7 +32903,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ec448752c89a42b89bdabf7ce28e0ca8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Feel.AudioFeedback
+  m_EditorClassIdentifier: BloodyBullet::AudioFeedback
   blood: {fileID: 2029827923}
   execute: {fileID: 2029827927}
   vignette: {fileID: 1741189329}
@@ -34435,7 +34435,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f1190aa82704c2046afff2760a13bcb8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.UI.HUD
+  m_EditorClassIdentifier: BloodyBullet::HUD
   blood: {fileID: 2029827923}
   execute: {fileID: 2029827927}
   weapons: {fileID: 2029827924}
@@ -35296,7 +35296,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ed85850c41dd42af9265c60b42d73e14, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Feel.BloodVignette
+  m_EditorClassIdentifier: BloodyBullet::BloodVignette
   volume: {fileID: 1741189330}
   blood: {fileID: 2029827923}
   color: {r: 0.35, g: 0, b: 0.02, a: 1}
@@ -36093,7 +36093,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 74404081c2105bd43852d4a836fdc43c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Weapons.BloodGun
+  m_EditorClassIdentifier: BloodyBullet::BloodGun
   data: {fileID: 11400000, guid: 581ab01abcbd9284db434a1b1505265f, type: 2}
   blood: {fileID: 2029827923}
   aimOrigin: {fileID: 351694424}
@@ -37693,7 +37693,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4e5aeb963a326fc48a401d3260c66b1c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Weapons.BloodRepeater
+  m_EditorClassIdentifier: BloodyBullet::BloodRepeater
   data: {fileID: 11400000, guid: 5e404a3875a86ce4a94a0e9c6894a320, type: 2}
   blood: {fileID: 2029827923}
   aimOrigin: {fileID: 351694424}
@@ -38699,7 +38699,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f36d3a580f5cede47a4a523282a1e475, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Level.LockedDoor
+  m_EditorClassIdentifier: BloodyBullet::LockedDoor
 --- !u!1001 &1945326242
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -39924,7 +39924,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 806287282}
-        m_TargetAssemblyTypeName: BloodyBullet.UI.Menu, BloodyBullet
+        m_TargetAssemblyTypeName: Menu, BloodyBullet
         m_MethodName: Load
         m_Mode: 3
         m_Arguments:
@@ -40285,7 +40285,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36c3a4048d4098940ac4cab1f571c068, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Core.BloodResource
+  m_EditorClassIdentifier: BloodyBullet::BloodResource
   maxBlood: 100
   startBlood: 100
 --- !u!114 &2029827924
@@ -40299,7 +40299,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8ff18b2fcfc8ffd43a0256248c36307c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Weapons.WeaponInventory
+  m_EditorClassIdentifier: BloodyBullet::WeaponInventory
   weapons:
   - {fileID: 1775352935}
   - {fileID: 741752267}
@@ -40315,7 +40315,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e0a2dd8c92b59bc44bf0a54f94c53c70, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Player.FPSController
+  m_EditorClassIdentifier: BloodyBullet::FPSController
   cameraPivot: {fileID: 351694424}
   walkSpeed: 5
   sprintSpeed: 8
@@ -40352,7 +40352,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 90f20206ea674f1099412474d69f1c19, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Player.ExecuteAbility
+  m_EditorClassIdentifier: BloodyBullet::ExecuteAbility
   blood: {fileID: 2029827923}
   view: {fileID: 351694424}
   range: 2.6

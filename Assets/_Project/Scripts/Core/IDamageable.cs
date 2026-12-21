@@ -1,9 +1,6 @@
 using UnityEngine;
 
-namespace BloodyBullet.Core
-{
-    public interface IDamageable
-    {
-        void TakeDamage(float amount, Vector3 hitPoint, Vector3 hitNormal);
-    }
+// Hasar alabilen her şey: oyuncu, düşman, fıçı, düşman mermisi.
+public interface IDamageable {
+    void TakeDamage(float amount, Vector3 hitPoint, Vector3 hitNormal);
 }

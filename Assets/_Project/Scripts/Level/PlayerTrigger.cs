@@ -1,32 +1,21 @@
 using System;
-using BloodyBullet.Core;
 using UnityEngine;
 
-namespace BloodyBullet.Level
-{
-    /// <summary>
-    /// Base of everything that reacts when the player walks into it: pickups and doors.
-    /// On its own it is a one-time hint: shows its message and disappears.
-    /// </summary>
-    [RequireComponent(typeof(Collider))]
-    public class PlayerTrigger : MonoBehaviour
-    {
-        [SerializeField] protected string message;
+// Oyuncu içine girince tepki veren her şeyin temeli (pickup'lar, kapı).
+// Tek başına kullanılırsa bir kerelik ipucudur: mesajını gösterir ve kaybolur.
+[RequireComponent(typeof(Collider))]
+public class PlayerTrigger : MonoBehaviour {
+    [SerializeField] protected string message;
+    public static event Action<string> Message; // HUD ekranda gösterir
 
-        /// <summary>Text for the HUD.</summary>
-        public static event Action<string> Message;
+    protected void Say(string text) => Message?.Invoke(text);
 
-        protected void Say(string text) => Message?.Invoke(text);
+    protected virtual void OnPlayer(GameObject player) {
+        Say(message);
+        Destroy(gameObject);
+    }
 
-        protected virtual void OnPlayer(GameObject player)
-        {
-            Say(message);
-            Destroy(gameObject);
-        }
-
-        void OnTriggerEnter(Collider other)
-        {
-            if (other.TryGetComponent(out BloodResource player)) OnPlayer(player.gameObject);
-        }
+    void OnTriggerEnter(Collider other) {
+        if (other.TryGetComponent(out BloodResource player)) OnPlayer(player.gameObject);
     }
 }

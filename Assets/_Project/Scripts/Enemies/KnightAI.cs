@@ -1,8 +1,4 @@
-namespace BloodyBullet.Enemies
-{
-    /// <summary>Zırhlı Şövalye: a slow, heavy melee enemy that bullets cannot stagger.</summary>
-    public class KnightAI : MeleeEnemyAI
-    {
-        protected override bool Staggers => false;
-    }
+// Zırhlı Şövalye: yavaş, ağır vuran yakın dövüşçü; mermiler onu sendeletmez.
+public class KnightAI : MeleeEnemyAI {
+    protected override bool Staggers => false;
 }

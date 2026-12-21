@@ -253,7 +253,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 03c456e6886a4b22a9a8b776847e0c5c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Pickups.BloodOrb
+  m_EditorClassIdentifier: BloodyBullet::BloodOrb
   bloodAmount: 3
   popDuration: 0.35
   popSpeed: 4

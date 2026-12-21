@@ -1,136 +1,83 @@
-using BloodyBullet.Core;
 using UnityEngine;
 using UnityEngine.AI;
 
-namespace BloodyBullet.Enemies
-{
-    /// <summary>
-    /// Shared enemy state machine: Idle until the player is seen, hit stagger, death.
-    /// Subclasses only decide what Chase and Attack mean (melee Ghoul, ranged Cultist).
-    /// </summary>
-    [RequireComponent(typeof(NavMeshAgent), typeof(EnemyHealth))]
-    public abstract class EnemyBrain : MonoBehaviour
-    {
-        public enum State { Idle, Chase, Attack, Stunned, Dead }
+// Düşmanların ortak durum makinesi: oyuncuyu görene kadar bekle, vurulunca sendele, öl.
+// Alt sınıflar sadece Kovala (Chase) ve Saldır (Attack) durumlarında ne yapılacağını yazar.
+[RequireComponent(typeof(NavMeshAgent), typeof(EnemyHealth))]
+public abstract class EnemyBrain : MonoBehaviour {
+    public enum State { Idle, Chase, Attack, Stunned, Dead }
 
-        [SerializeField] protected EnemyData data;
-        [SerializeField] protected Animator animator;
-        [SerializeField] protected Transform eye;
-        [SerializeField] protected LayerMask sightBlockers = ~0;
+    [SerializeField] protected EnemyData data;
+    [SerializeField] protected Animator animator;
+    [SerializeField] protected Transform eye;
+    protected NavMeshAgent agent;
+    protected EnemyHealth health;
+    protected BloodResource player;
+    protected State state;
+    protected float stateTimer;
 
-        protected static readonly int SpeedId = Animator.StringToHash("Speed");
-        protected static readonly int AttackId = Animator.StringToHash("Attack");
-        static readonly int HitId = Animator.StringToHash("Hit");
-        static readonly int DeadId = Animator.StringToHash("Dead");
+    protected virtual bool Staggers => true; // ağır düşmanlar bunu false yapar, vurulunca durmaz
 
-        protected NavMeshAgent agent;
-        protected EnemyHealth health;
-        protected BloodResource player;
-        protected State state;
-        protected float stateTimer;
+    protected virtual void Awake() {
+        agent = GetComponent<NavMeshAgent>();
+        health = GetComponent<EnemyHealth>();
+        agent.speed = data.moveSpeed;
+        health.Damaged += OnDamaged;
+        health.Died += OnDied;
+    }
 
-        public State CurrentState => state;
+    protected virtual void Start() => player = FindAnyObjectByType<BloodResource>();
 
-        /// <summary>Heavy enemies override this and keep coming when shot.</summary>
-        protected virtual bool Staggers => true;
+    void Update() {
+        if (state == State.Dead) return;
+        if (player == null || player.IsEmpty) Enter(State.Idle); // oyuncu öldü
+        else Think();
+        animator.SetFloat("Speed", agent.velocity.magnitude);
+    }
 
-        protected virtual void Awake()
-        {
-            agent = GetComponent<NavMeshAgent>();
-            health = GetComponent<EnemyHealth>();
-            if (animator == null) animator = GetComponentInChildren<Animator>();
-            if (eye == null) eye = transform;
-            if (data != null) agent.speed = data.moveSpeed;
+    void Think() {
+        stateTimer += Time.deltaTime;
+        float dist = Vector3.Distance(transform.position, player.transform.position);
+        if (state == State.Idle) { if (dist <= data.detectRange && CanSeePlayer()) Enter(State.Chase); }
+        else if (state == State.Stunned) { if (stateTimer >= data.hitStunDuration) Enter(State.Chase); }
+        else Tick(dist);
+    }
 
-            health.Damaged += OnDamaged;
-            health.Died += OnDied;
-        }
+    protected abstract void Tick(float distanceToPlayer); // Chase ve Attack durumlarında her kare
+    protected virtual void OnEnter(State next) { }
 
-        protected virtual void Start() => player = FindAnyObjectByType<BloodResource>();
+    protected void Enter(State next, bool force = false) {
+        if (state == next && !force) return;
+        state = next;
+        stateTimer = 0f;
+        if (!agent.isOnNavMesh) return;
+        agent.isStopped = next != State.Chase; // sadece kovalarken yürür
+        if (agent.isStopped) agent.velocity = Vector3.zero;
+        OnEnter(next);
+    }
 
-        void Update()
-        {
-            if (state == State.Dead || data == null) return;
-            if (player == null || player.Pool.IsDepleted)
-            {
-                Enter(State.Idle);
-                UpdateAnimator();
-                return;
-            }
+    protected bool CanSeePlayer() => // arada duvar yoksa ya da ilk çarpılan şey oyuncuysa görür
+        !Physics.Linecast(eye.position, PlayerAimPoint(), out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore)
+        || hit.collider.GetComponentInParent<BloodResource>() == player;
 
-            stateTimer += Time.deltaTime;
-            float dist = Vector3.Distance(transform.position, player.transform.position);
+    protected Vector3 PlayerAimPoint() => player.transform.position + Vector3.up * 0.6f;
 
-            switch (state)
-            {
-                case State.Idle:
-                    if (dist <= data.detectRange && CanSeePlayer()) Enter(State.Chase);
-                    break;
-                case State.Stunned:
-                    if (stateTimer >= data.hitStunDuration) Enter(State.Chase);
-                    break;
-                default:
-                    Tick(dist);
-                    break;
-            }
+    protected void FacePlayer() {
+        Vector3 dir = Vector3.ProjectOnPlane(player.transform.position - transform.position, Vector3.up);
+        if (dir.sqrMagnitude >= 0.001f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), 10f * Time.deltaTime);
+    }
 
-            UpdateAnimator();
-        }
+    void OnDamaged() {
+        if (health.IsDead) return;
+        if (Staggers) animator.SetTrigger("Hit");
+        if (state != State.Attack) Enter(Staggers ? State.Stunned : State.Chase, Staggers);
+    }
 
-        /// <summary>Per-frame logic for the Chase and Attack states.</summary>
-        protected abstract void Tick(float distanceToPlayer);
-
-        protected virtual void OnEnter(State next) { }
-
-        protected void Enter(State next, bool force = false)
-        {
-            if (state == next && !force) return;
-            state = next;
-            stateTimer = 0f;
-            if (!agent.isOnNavMesh) return;
-            agent.isStopped = next != State.Chase;
-            if (agent.isStopped) agent.velocity = Vector3.zero;
-            OnEnter(next);
-        }
-
-        protected bool CanSeePlayer()
-        {
-            Vector3 to = PlayerAimPoint();
-            if (!Physics.Linecast(eye.position, to, out RaycastHit hit, sightBlockers, QueryTriggerInteraction.Ignore))
-                return true;
-            return hit.collider.GetComponentInParent<BloodResource>() == player;
-        }
-
-        protected Vector3 PlayerAimPoint() => player.transform.position + Vector3.up * 0.6f;
-
-        protected void FacePlayer()
-        {
-            Vector3 dir = player.transform.position - transform.position;
-            dir.y = 0f;
-            if (dir.sqrMagnitude < 0.001f) return;
-            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), 10f * Time.deltaTime);
-        }
-
-        void UpdateAnimator()
-        {
-            if (animator != null) animator.SetFloat(SpeedId, agent.velocity.magnitude);
-        }
-
-        void OnDamaged(float amount, Vector3 point, Vector3 normal)
-        {
-            if (health.IsDead) return;
-            if (Staggers && animator != null) animator.SetTrigger(HitId);
-            if (state != State.Attack) Enter(Staggers ? State.Stunned : State.Chase, force: Staggers);
-        }
-
-        void OnDied()
-        {
-            state = State.Dead;
-            if (agent.isOnNavMesh) agent.isStopped = true;
-            agent.enabled = false;
-            foreach (var col in GetComponentsInChildren<Collider>()) col.enabled = false;
-            if (animator != null) animator.SetBool(DeadId, true);
-            Destroy(gameObject, data != null ? data.corpseLifetime : 2.5f);
-        }
+    void OnDied() {
+        state = State.Dead;
+        agent.enabled = false;
+        foreach (var col in GetComponentsInChildren<Collider>()) col.enabled = false;
+        animator.SetBool("Dead", true);
+        Destroy(gameObject, data.corpseLifetime);
     }
 }

@@ -1,135 +1,64 @@
 using System.Collections;
-using BloodyBullet.Core;
-using BloodyBullet.Enemies;
-using BloodyBullet.Level;
-using BloodyBullet.Player;
-using BloodyBullet.Weapons;
 using Unity.Cinemachine;
 using UnityEngine;
 
-namespace BloodyBullet.Feel
-{
-    /// <summary>
-    /// Single place for screen-level juice: Cinemachine impulse shake, hitstop and FOV kicks.
-    /// Listens to gameplay events so gameplay code never has to know about feedback.
-    /// </summary>
-    [RequireComponent(typeof(CinemachineImpulseSource))]
-    public class FeedbackHub : MonoBehaviour
-    {
-        [Header("References")]
-        [SerializeField] CinemachineCamera vcam;
-        [SerializeField] BloodResource blood;
-        [SerializeField] ExecuteAbility execute;
-        [SerializeField] FPSController controller;
+// Ekran hissi tek yerde: Cinemachine sarsıntısı, hitstop (oyunun bir anlığına yavaşlaması) ve FOV vuruşu.
+// Oyun kodu bu sınıfı bilmez; bu sınıf oyun olaylarını dinler.
+[RequireComponent(typeof(CinemachineImpulseSource))]
+public class FeedbackHub : MonoBehaviour {
+    [SerializeField] CinemachineCamera vcam;
+    [SerializeField] BloodResource blood;
+    [SerializeField] ExecuteAbility execute;
+    [SerializeField] FPSController controller;
+    CinemachineImpulseSource impulse;
+    float baseFov, fovOffset;
+    Coroutine hitstop;
 
-        [Header("Shoot")]
-        [SerializeField] float shootShake = 0.08f;
-        [SerializeField] float shootRecoilPitch = 1.2f;
-        [SerializeField] float shootRecoilYaw = 0.4f;
-        [SerializeField] float shootFovKick = 1.5f;
+    void Awake() {
+        impulse = GetComponent<CinemachineImpulseSource>();
+        baseFov = vcam.Lens.FieldOfView;
+        blood.Damaged += () => { Shake(0.45f); Hitstop(0.03f); };
+        execute.Executed += () => { Shake(0.7f); Hitstop(0.09f); FovKick(-8f); };
+    }
 
-        [Header("Hurt")]
-        [SerializeField] float hurtShake = 0.45f;
-        [SerializeField] float hurtHitstop = 0.03f;
+    void OnEnable() { Weapon.Fired += OnFired; EnemyHealth.AnyDied += OnEnemyDied; BloodBarrel.Exploded += OnExploded; }
 
-        [Header("Execute")]
-        [SerializeField] float executeShake = 0.7f;
-        [SerializeField] float executeHitstop = 0.09f;
-        [SerializeField] float executeFovKick = -8f;
+    void OnDisable() {
+        Weapon.Fired -= OnFired; EnemyHealth.AnyDied -= OnEnemyDied; BloodBarrel.Exploded -= OnExploded;
+        Time.timeScale = 1f; // hitstop sırasında sahne kapanırsa oyun yavaş kalmasın
+    }
 
-        [Header("Enemy death")]
-        [SerializeField] float enemyDeathShake = 0.2f;
-        [SerializeField] float explosionShake = 0.8f;
+    void Update() { // FOV vuruşu yavaşça normale döner
+        fovOffset = Mathf.MoveTowards(fovOffset, 0f, 30f * Time.unscaledDeltaTime);
+        var lens = vcam.Lens;
+        lens.FieldOfView = baseFov + fovOffset;
+        vcam.Lens = lens;
+    }
 
-        [Header("FOV")]
-        [SerializeField] float fovRecoverySpeed = 30f;
+    void OnFired(WeaponData weapon, bool hitEnemy) { // silahın kick değeri hepsini çarpar
+        Shake(0.08f * weapon.kick);
+        FovKick(1.5f * weapon.kick);
+        controller.AddRecoil(1.2f * weapon.kick, 0.4f * weapon.kick);
+    }
 
-        CinemachineImpulseSource impulse;
-        float baseFov, fovOffset;
-        Coroutine hitstopRoutine;
+    void OnEnemyDied(EnemyHealth enemy) => Shake(0.2f);
+    void OnExploded() => Shake(0.8f);
 
-        void Awake()
-        {
-            impulse = GetComponent<CinemachineImpulseSource>();
-            if (vcam != null) baseFov = vcam.Lens.FieldOfView;
-        }
+    void Shake(float force) {
+        if (force > 0f) impulse.GenerateImpulseWithVelocity(Random.onUnitSphere * force);
+    }
 
-        void OnEnable()
-        {
-            Weapon.Fired += OnFired;
-            if (blood != null) blood.Damaged += OnHurt;
-            if (execute != null) execute.Executed += OnExecuted;
-            EnemyHealth.AnyDied += OnEnemyDied;
-            BloodBarrel.Exploded += OnExploded;
-        }
+    void FovKick(float degrees) => fovOffset = Mathf.Clamp(fovOffset + degrees, -20f, 20f);
 
-        void OnDisable()
-        {
-            Weapon.Fired -= OnFired;
-            if (blood != null) blood.Damaged -= OnHurt;
-            if (execute != null) execute.Executed -= OnExecuted;
-            EnemyHealth.AnyDied -= OnEnemyDied;
-            BloodBarrel.Exploded -= OnExploded;
-            Time.timeScale = 1f;
-        }
+    void Hitstop(float duration) {
+        if (hitstop != null) StopCoroutine(hitstop);
+        hitstop = StartCoroutine(HitstopRoutine(duration));
+    }
 
-        void Update()
-        {
-            fovOffset = Mathf.MoveTowards(fovOffset, 0f, fovRecoverySpeed * Time.unscaledDeltaTime);
-            if (vcam == null) return;
-            var lens = vcam.Lens;
-            lens.FieldOfView = baseFov + fovOffset;
-            vcam.Lens = lens;
-        }
-
-        // ---------- Public API ----------
-
-        public void Shake(float force)
-        {
-            if (force <= 0f) return;
-            impulse.GenerateImpulseWithVelocity(Random.onUnitSphere * force);
-        }
-
-        public void FovKick(float degrees) => fovOffset = Mathf.Clamp(fovOffset + degrees, -20f, 20f);
-
-        public void Hitstop(float duration, float timeScale = 0.05f)
-        {
-            if (duration <= 0f) return;
-            if (hitstopRoutine != null) StopCoroutine(hitstopRoutine);
-            hitstopRoutine = StartCoroutine(HitstopRoutine(duration, timeScale));
-        }
-
-        IEnumerator HitstopRoutine(float duration, float timeScale)
-        {
-            Time.timeScale = timeScale;
-            yield return new WaitForSecondsRealtime(duration);
-            if (Time.timeScale > 0f) Time.timeScale = 1f; // stay paused if the pause menu opened meanwhile
-            hitstopRoutine = null;
-        }
-
-        // ---------- Event handlers ----------
-
-        void OnFired(WeaponData weapon, bool hitEnemy)
-        {
-            Shake(shootShake * weapon.kick);
-            FovKick(shootFovKick * weapon.kick);
-            if (controller != null) controller.AddRecoil(shootRecoilPitch * weapon.kick, shootRecoilYaw * weapon.kick);
-        }
-
-        void OnHurt(float amount)
-        {
-            Shake(hurtShake);
-            Hitstop(hurtHitstop);
-        }
-
-        void OnExecuted(EnemyHealth target)
-        {
-            Shake(executeShake);
-            Hitstop(executeHitstop);
-            FovKick(executeFovKick);
-        }
-
-        void OnEnemyDied(EnemyHealth enemy) => Shake(enemyDeathShake);
-        void OnExploded() => Shake(explosionShake);
+    IEnumerator HitstopRoutine(float duration) {
+        Time.timeScale = 0.05f;
+        yield return new WaitForSecondsRealtime(duration);
+        if (Time.timeScale > 0f) Time.timeScale = 1f; // bu sırada duraklatma menüsü açıldıysa oyun durgun kalsın
+        hitstop = null;
     }
 }

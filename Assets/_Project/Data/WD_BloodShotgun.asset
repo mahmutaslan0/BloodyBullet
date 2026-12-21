@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3983b58bb36eda641882ee867cf4be12, type: 3}
   m_Name: WD_BloodShotgun
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Weapons.WeaponData
+  m_EditorClassIdentifier: BloodyBullet::WeaponData
   displayName: "Kan Sa\u00e7mas\u0131"
   shotSound: {fileID: 8300000, guid: 5550f14efa1def842b59f4a271a0fbe4, type: 3}
   shotPitch: 0.6

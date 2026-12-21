@@ -164,7 +164,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 24b4a486cfacd3f48adc5b9e46e52aba, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Pickups.KeyPickup
+  m_EditorClassIdentifier: BloodyBullet::KeyPickup
   message: "ANAHTAR ALINDI. Kilitli kap\u0131ya d\xF6n."
   door: {fileID: 0}
 --- !u!1001 &4618526923925872852

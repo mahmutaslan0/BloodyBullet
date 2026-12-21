@@ -66,7 +66,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f36d3a580f5cede47a4a523282a1e475, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Level.LockedDoor
+  m_EditorClassIdentifier: BloodyBullet::LockedDoor
   message: "KAPI K\u0130L\u0130TL\u0130. \xD6nce anahtar\u0131 bul."
   leaf: {fileID: 5441412968563171551}
 --- !u!1 &4789354716754133002

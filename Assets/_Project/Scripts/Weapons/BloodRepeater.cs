@@ -1,19 +1,12 @@
 using UnityEngine;
 
-namespace BloodyBullet.Weapons
-{
-    /// <summary>Kan Arbaleti: very fast fire that gets less accurate while the trigger is held.</summary>
-    public class BloodRepeater : Weapon
-    {
-        [SerializeField] float spreadPerShot = 0.35f, maxSpread = 4f;
+// Kan Arbaleti: çok hızlı atar, tetik basılı kaldıkça isabeti düşer.
+public class BloodRepeater : Weapon {
+    float spread, lastShot;
 
-        float spread, lastShot;
-
-        protected override bool Shoot()
-        {
-            spread = Time.time - lastShot > 0.25f ? 0f : Mathf.Min(spread + spreadPerShot, maxSpread);
-            lastShot = Time.time;
-            return ShootRay(spread);
-        }
+    protected override bool Shoot() {
+        spread = Time.time - lastShot > 0.25f ? 0f : Mathf.Min(spread + 0.35f, 4f);
+        lastShot = Time.time;
+        return ShootRay(spread);
     }
 }

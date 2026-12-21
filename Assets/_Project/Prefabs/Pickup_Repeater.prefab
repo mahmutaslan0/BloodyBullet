@@ -67,7 +67,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d538da523399ec04aaf4b68c14e3ddd2, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BloodyBullet::BloodyBullet.Pickups.WeaponPickup
+  m_EditorClassIdentifier: BloodyBullet::WeaponPickup
   message: "KAN ARBALET\u0130 ALINDI  [3]"
   slot: 2
 --- !u!1 &4491812633563068058
