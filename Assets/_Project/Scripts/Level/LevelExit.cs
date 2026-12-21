@@ -96,7 +96,7 @@ namespace BloodyBullet.Level
         {
             int alive = 0;
             foreach (var e in FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None))
-                if (!e.IsDead && !e.TryGetComponent(out TrainingDummy _)) alive++;
+                if (!e.IsDead) alive++;
             return alive;
         }
     }
