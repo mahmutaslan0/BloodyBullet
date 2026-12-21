@@ -1,7 +1,7 @@
 # BloodyBullet: İlerleme Kaydı
 
 Bu dosya projede nerede kaldığımızı gösterir. Her çalışma oturumunun sonunda güncellenir.
-Son güncelleme: 20 Aralık 2026
+Son güncelleme: 21 Aralık 2026
 
 ## Proje özeti
 - **Ders:** Unity dersi vize ve final projesi. Ekip 3 kişi, vizeye yaklaşık 2 hafta var.
@@ -56,18 +56,12 @@ Son güncelleme: 20 Aralık 2026
 - **Ekran efektleri:** URP post-processing'de Bloom, Vignette ve renk ayarı açık. Kan azalınca vinyet kalp atışıyla nabız atıyor.
 - **Ses:** Efektler ve müzik yerleştirildi, her silahın atış sesi farklı. Rehber [docs/Audio_Setup.md](docs/Audio_Setup.md).
 
-### 5. Editör araçları
-Unity menüsündeki **BloodyBullet** başlığı altında şu komutlar var:
-- **Build All (VFX, Enemies, Scene):** Her şeyi baştan kurar.
-- **Build VFX Prefabs:** Particle prefab'larını ve materyallerini üretir.
-- **Build Enemy Prefabs:** Bütün düşman prefab'larını üretir.
-- **Build Levels (Bolum 1-3):** Bölüm sahnelerini harf haritalarından kurar.
-- **Build Level Props (Altar, Exit):** `Prop_BloodAltar` ve `Prop_LevelExit` prefab'larını ve `M_Dungeon` materyalini üretir.
-- **Build Greybox Test Scene:** Test sahnesini kurar, sunak ve çıkışı yerleştirir, NavMesh'i hazırlar ve Build Settings'i senkronlar.
-- **Build PC Version:** Windows sürümünü `Builds/BloodyBullet` klasörüne alır. Bu klasör git'e girmez.
-- **Sync Build Settings:** Build Settings'i `BuildSettingsSync.Scenes` listesine eşitler. Listedeki ilk sahne oyunun açılış sahnesidir. Yeni bölüm sahneleri bu listeye oynanış sırasıyla eklenmeli.
-
-**Dikkat:** Araçlar yeniden çalıştırılınca elle yapılan ayarların üzerine yazar. Yalnızca M_Skeleton ve M_Dungeon materyalleri ve veri dosyaları korunur.
+### 5. Editör araçları (21 Aralık 2026'da kaldırıldı)
+Sahneleri, prefab'ları ve UI'ı koddan üreten builder'lar (`Assets/_Project/Editor`) silindi. Ürettikleri her şey kayıtlı olduğu için oyundan bir şey eksilmedi. Artık:
+- **Bölümler** Unity'de doğrudan sahne olarak düzenlenir. Duvar veya zemin değişirse bölümün kök objesindeki **NavMeshSurface > Bake** yapılmalı.
+- **Sahne sırası** File > Build Profiles > Scene List'te: AnaMenu, Bolum_1, Bolum_2, Bolum_3.
+- **Exe almak için:** File > Build Profiles > Windows > Build.
+- Greybox_Test sahnesi, TrainingDummy ve EditMode testleri de silindi.
 
 ### 6. Bölüm akışı
 - **Çıkış (`LevelExit`):** Tetikleyici alanıdır. Varsayılan olarak bölümdeki tüm gerçek düşmanlar ölene kadar mühürlü kalır. Eğitim mankenleri sayılmaz. Mühürlüyken portal sönük görünür ve oyuncu yaklaşınca "Önce N düşmanı öldür" yazısı çıkar.
@@ -91,12 +85,17 @@ Doom'dan uyarlanan özellikler, yapım sırasıyla:
 - `EnemyBrain` > `MeleeEnemyAI` (Ghoul) > `KnightAI`, `ShadowAI`
 - `EnemyBrain` > `RangedEnemyAI` (Kültist) > `BossAI`
 - `Menu` > `MainMenu`, `PauseMenu`, `GameManager`
-- Editörde `LevelBuilder` > `Bolum1`, `Bolum2`, `Bolum3`
 
-**Bölüm değiştirmek:** `Editor/Levels.cs` içindeki harf haritasını düzenle, sonra BloodyBullet > Build Levels çalıştır. Harflerin anlamı `LevelBuilder.cs` başında. Sahnede elle yapılan değişiklikler silinir.
-**Yeni düşman:** `EnemyPrefabBuilder.cs` içindeki `Specs` listesine bir kayıt ekle, BloodyBullet > Build Enemy Prefabs çalıştır.
+**Bölüm değiştirmek:** Sahneyi Unity'de açıp prefab'ları (`Assets/_Project/Prefabs`) sürükle, sonra NavMesh'i yeniden bake et.
 
 ## Şu an nerede kaldık
+Son güncelleme: 21 Aralık 2026 (`kisaltma` dalı)
+- **Kod kısaltma sürüyor.** Çalışma `final`'den açılan `kisaltma` dalında yapılıyor. Özellik ve oyun hissi değişmiyor.
+  - Adım 1: editör builder'ları, testler, TrainingDummy ve Greybox_Test silindi (toplam 4199 satırdan 1989 + 63 + 42 satır gitti).
+  - Adım 2: oyun script'leri 2147 → 1221 satır. Namespace'ler kalktı, sahnelerde aynı olan ayarlar sabit oldu, ölü kod silindi, BloodPool BloodResource'a katıldı. Batchmode'da doğrulandı: derleme hatası yok, eksik script yok, butonlar ve 12 ses yuvası bağlı.
+  - **Sıradaki:** Oyunda elle test. Sonra düşman saldırı akışını EnemyBrain'de birleştirmek ve FeedbackHub ile AudioFeedback'i tek sınıf yapmak.
+
+Önceki kayıt: 10 Kasım 2026 (Çağan)
 Son güncelleme: 10 Kasım 2026 (Çağan)
 - **SG_BloodVignette tamamlandı.** Fullscreen Shader Graph, `M_BloodVignette` materyali ve `PC_Renderer` üzerindeki Full Screen Pass Renderer Feature eklendi. Rehber [docs/ShaderGraph_BloodVignette.md](docs/ShaderGraph_BloodVignette.md).
 - **Kültist'in asası tamamlandı.** Asa artık elinde. `Skeleton_Mage.fbx.meta` içindeki `optimizeBones: 0` ayarı da commit'lendi.

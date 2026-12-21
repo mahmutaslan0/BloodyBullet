@@ -1,7 +1,7 @@
 # Ses Kurulumu
 
 Ses kodu: [AudioFeedback.cs](../Assets/_Project/Scripts/Feel/AudioFeedback.cs). Bütün yuvalar dolu.
-Sesleri sahne aracı yerleştirir. Kalıcı değiştirmek için [GreyboxSceneBuilder.cs](../Assets/_Project/Editor/GreyboxSceneBuilder.cs) içindeki `Sounds` listesini düzenle, sonra BloodyBullet > Build Levels çalıştır. Inspector'da yapılan değişiklik yeniden kurulumda silinir.
+Sesler her bölüm sahnesinde **Main Camera > Audio Feedback** bileşenine bağlı. Değiştirmek için üç bölümde de (Bolum_1, Bolum_2, Bolum_3) Inspector'dan değiştirip sahneyi kaydet.
 Atış sesi silaha aittir: `Data/WD_*` dosyalarındaki **Shot Sound** ve **Shot Pitch** alanları.
 Boş bırakılan yuvalar sessizce atlanır, bu yüzden oyun ses olmadan da çalışır.
 
