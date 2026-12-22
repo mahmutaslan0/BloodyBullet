@@ -38,6 +38,5 @@ Thumbs.db
 sysinfo.txt
 crashlytics-build.properties
 
-# Local AI/editor tooling
+# Editor
 .vscode/
-.claude/
